@@ -9,6 +9,7 @@
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const fmt = (n) => n.toLocaleString("en-IN");
   const SHORT = { "Software Developer": "SWE", "Data Analyst": "DA", "Cybersecurity": "CYB" };
+  const short = (sheet) => SHORT[sheet] || sheet.split(/\s+/).map((w) => w[0]).join("").toUpperCase();
   let timeouts = [], frames = [];
 
   // run fn(p) with p going 0 → 1 over ms milliseconds
@@ -59,7 +60,7 @@
     const el = document.createElement("div");
     el.className = "frm";
     const tag = document.createElement("small"), co = document.createElement("b"), role = document.createElement("span");
-    tag.textContent = `${SHORT[sheet] || sheet} · ${r.source || "Board"}`;
+    tag.textContent = `${short(sheet)} · ${r.source || "Board"}`;
     co.textContent = r.company || "";
     role.textContent = r.role || "";
     el.append(tag, co, role);
@@ -73,9 +74,9 @@
     // aim each wire at the middle of a sheet box, measured in layout (untransformed) pixels
     const scr = svg.closest(".scr"), w = scr.clientWidth || 1;
     const targets = [...scr.querySelectorAll(".sheets span")].map((b) => ((b.offsetLeft + b.offsetWidth / 2) / w) * 600);
-    if (targets.length !== 3) targets.splice(0, targets.length, 200, 300, 400);
+    if (!targets.length) targets.push(300);
     for (let i = 0; i < 9; i++) {
-      const x = 40 + i * 65, tx = targets[i % 3];
+      const x = 40 + i * 65, tx = targets[i % targets.length];
       const path = document.createElementNS(NS, "path");
       path.setAttribute("d", `M${x} 0 C ${x} 70, ${tx} 70, ${tx} 150`);
       path.setAttribute("stroke", i % 3 === 1 ? "#F7905C" : "#F0702F");
@@ -95,6 +96,14 @@
     track.replaceChildren();
     const list = picks.length ? picks.slice(0, 12) : [[{ company: "New listings", role: "appear here after a refresh" }, "Sheet"]];
     for (let k = 0; k < 2; k++) list.forEach(([r, s]) => track.append(frame(r, s)));   // twice, for a seamless loop
+    // one box per sheet (up to four), named by the role's first word
+    const names = (typeof S !== "undefined" && S.roles && S.roles.length ? S.roles : Object.keys(data)).slice(0, 4);
+    tool.querySelector(".sheets").replaceChildren(...names.map((name) => {
+      const box = document.createElement("span"), b = document.createElement("b");
+      b.dataset.sheet = name; b.textContent = "–";
+      box.append(b, name.split(/\s+/)[0]);
+      return box;
+    }));
     wires(tool.querySelector(".flow"));
     tool.querySelectorAll("[data-sheet]").forEach((b, i) => {
       const n = (data[b.dataset.sheet] || []).filter(todo).length;

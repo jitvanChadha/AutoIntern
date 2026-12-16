@@ -3,7 +3,6 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : null);
-const ROLE_COLOR = { "Software Developer": "var(--accent)", "Data Analyst": "var(--accent)", "Cybersecurity": "var(--accent)" };
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const postedAgo = (iso) => {
   if (!iso) return "";
@@ -42,6 +41,7 @@ function showView(v) {
   if (v === "boards") loadBoards();
   if (v === "settings") loadSettings();
   if (v === "refresh") pollRefresh();
+  if (v === "setup") loadSetup();
 }
 $$(".view-tab, .sub-tab").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
 
@@ -52,12 +52,15 @@ async function loadListings() {
   try {
     const j = await api("/api/listings");
     S.roles = j.roles; S.data = j.listings;
-    if (!S.role) S.role = S.roles[0];
+    if (!S.roles.includes(S.role)) S.role = S.roles[0];
     renderRoles(); renderLedger(); renderHeadline();
-    const ap = $("#ap-sheet");
-    if (ap && ap.options.length === 1) S.roles.forEach((r) => ap.add(new Option(r, r)));
-    const sel = $("#r-role");
-    if (sel.options.length === 1) S.roles.forEach((r) => sel.add(new Option(r, r)));
+    for (const sel of [$("#ap-sheet"), $("#r-role")]) {   // rebuilt each time: the roles change on Setup
+      if (!sel) continue;
+      const keep = sel.value;
+      sel.length = 1;
+      S.roles.forEach((r) => sel.add(new Option(r, r)));
+      sel.value = S.roles.includes(keep) ? keep : "";
+    }
   } catch (e) {
     $("#headline").textContent = e.message;
     $("#ledger").innerHTML = `<p class="empty">${esc(e.message)}</p>`;
@@ -86,7 +89,8 @@ function renderRoles() {
       <span class="tags"><span class="tag">${todo} to apply</span><span class="tag">${applied} applied</span>${soon ? `<span class="tag hot">${soon} closing this week</span>` : ""}</span></button>`;
   }).join("");
   $$(".role").forEach((b) => b.addEventListener("click", () => { S.role = b.dataset.role; renderRoles(); renderLedger(); }));
-  document.documentElement.style.setProperty("--role", ROLE_COLOR[S.role] || "var(--ink)");
+  const n = S.roles.length;   // 2 or 3 tiles a row; four roles sit 2 by 2
+  $("#roles").style.setProperty("--cols", n === 4 ? 2 : Math.min(Math.max(n, 2), 3));
 }
 
 function visibleRows() {
@@ -472,7 +476,7 @@ async function loadBoards() {
   const pat = $("#b-patterns");
   if (!pat.children.length) {
     const defaults = { "Software Developer": "software|developer|engineer|sde", "Data Analyst": "data|analyst|analytics", "Cybersecurity": "secur|cyber|threat|soc" };
-    pat.innerHTML = Object.keys(S.cfg.roles).map((r) => `<label>${esc(r)} <input data-pat="${esc(r)}" value="${esc(defaults[r] || "")}"></label>`).join("");
+    pat.innerHTML = Object.keys(S.cfg.roles).map((r) => `<label>${esc(r)} <input data-pat="${esc(r)}" value="${esc(defaults[r] || S.cfg.roles[r].title_rule || "")}"></label>`).join("");
   }
 }
 function boardForm() {

@@ -18,6 +18,7 @@
     <button class="view-tab" data-view="apply">Apply</button>
     <button class="view-tab" data-view="refresh" data-group="sources">Sources</button>
     <button class="view-tab claude-tab" data-view="claude">Use Claude</button>
+    <button class="view-tab" data-view="setup">Setup</button>
   </nav>
   <div class="top-actions">
     <button class="btn ghost" id="add-open">Add a listing</button>
@@ -30,7 +31,7 @@
     <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
     <h1 id="hero-title">Internships,<br><em>one at a time</em></h1>
     <p id="headline" class="headline">Listings from Internshala, Wellfound, Hacker News and your company boards,
-      sorted into three sheets and refreshed every three hours.</p>
+      sorted into one sheet per role and refreshed every three hours.</p>
     <span class="chip c-todo" id="chip-todo"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 4-4 1.5L5.5 11z"/></svg><b>–</b> to apply</span>
     <span class="chip c-soon" id="chip-soon"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 4-4 1.5L5.5 11z"/></svg><b>–</b> closing this week</span>
     <span class="chip c-done" id="chip-done"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 4-4 1.5L5.5 11z"/></svg><b>–</b> applied</span>
@@ -49,7 +50,7 @@
   <!-- LISTINGS -->
   <section id="view-listings" class="view">
     <div class="sec-head">
-      <h2 class="display">Three sheets,<br><em>sorted for you</em></h2>
+      <h2 class="display">Your sheets,<br><em>sorted for you</em></h2>
       <button class="btn primary" data-open="sheet">Open sheet in Excel</button>
     </div>
     <div class="roles" id="roles" role="tablist"></div>
@@ -79,7 +80,7 @@
   <section id="view-apply" class="view" hidden>
     <div class="sec-head"><h2 class="display">Apply by hand,<br><em>one at a time</em></h2></div>
     <div class="filters">
-      <label class="sel">Sheet <select id="ap-sheet"><option value="">All three</option></select></label>
+      <label class="sel">Sheet <select id="ap-sheet"><option value="">All sheets</option></select></label>
       <label class="sel">Order
         <select id="ap-order">
           <option value="deadline">Closing soonest</option>
@@ -103,7 +104,7 @@
         then updates the sheet and writes today's report. It pauses a few seconds between pages, so a full run takes a few minutes.</p>
       <div class="form-row">
         <label class="sel">Sheet
-          <select id="r-role"><option value="">All three</option></select>
+          <select id="r-role"><option value="">All sheets</option></select>
         </label>
         <label class="check"><input type="checkbox" id="r-dry"> Preview only (don't change the sheet)</label>
         <label class="check"><input type="checkbox" id="r-norecheck"> Skip re-checking old listings</label>
@@ -290,7 +291,7 @@
           <p class="tool-kick">Tool #2</p>
           <h3 class="tool-title"><span class="o">#2: auto refresh</span><br>The listings come to you.</h3>
           <span class="dash" aria-hidden="true"></span>
-          <p class="tool-note">Every 3 hours from 9 AM it checks four sources, drops what's closed or already applied to, and sorts the rest into three sheets.</p>
+          <p class="tool-note">Every 3 hours from 9 AM it checks four sources, drops what's closed or already applied to, and sorts the rest into your sheets.</p>
         </div>
         <div class="tool-art">
           <div class="scr pipe">
@@ -299,11 +300,7 @@
             <svg class="flow" viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true">
               <g class="lines"></g>
             </svg>
-            <div class="sheets">
-              <span><b data-sheet="Software Developer">–</b>Software</span>
-              <span><b data-sheet="Data Analyst">–</b>Data</span>
-              <span><b data-sheet="Cybersecurity">–</b>Cyber</span>
-            </div>
+            <div class="sheets"></div>
           </div>
           <div class="repo">
             <p class="repo-path"><span>automation</span> / <b>refresh</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></p>
@@ -445,6 +442,36 @@
   </section>
 
   <!-- SETTINGS -->
+  <section id="view-setup" class="view" hidden>
+    <div class="sec-head"><h2 class="display">Your search,<br><em>your roles</em></h2></div>
+    <div class="panel narrow" id="su-intro" hidden>
+      <h3>Welcome</h3>
+      <p>Tell the desk where you want to work and which roles to look for. Each role gets its own sheet and its own
+        Internshala searches. Save, then run a refresh from <b>Sources</b> to fill the sheets.</p>
+    </div>
+    <div class="panel">
+      <h3>Where</h3>
+      <div class="form-grid">
+        <div class="field wide"><span class="lbl" id="su-cities-l">Cities</span>
+          <div class="chipin" id="su-cities"><input aria-labelledby="su-cities-l" placeholder="Type a city and press Enter"></div>
+          <span class="hint">Internshala is searched in each city. India only for now.</span></div>
+        <label class="check"><input type="checkbox" id="su-remote"> Include work from home</label>
+        <label>Minimum stipend (₹ per month) <input id="su-min" type="number" min="0" max="500000" step="1000"></label>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Roles</h3>
+      <p class="muted small">One sheet per role. Removing a role stops the search for it; its sheet tab and rows stay in the workbook.</p>
+      <div id="su-roles"></div>
+      <div class="form-row">
+        <label class="sel">Add a role <select id="su-preset"></select></label>
+        <button class="btn" id="su-add">Add</button>
+      </div>
+      <datalist id="su-cats"></datalist>
+    </div>
+    <div class="form-row"><button class="btn primary" id="su-save">Save setup</button></div>
+  </section>
+
   <section id="view-settings" class="view" hidden>
     <div class="sec-head"><h2 class="display">How the desk<br><em>runs</em></h2></div>
     <div class="panel">
@@ -479,6 +506,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="/ui/app.js"></script>
+<script src="/ui/setup.js"></script>
 <script src="/ui/mascot.js"></script>
 <script src="/ui/claude.js"></script>
 <script src="/ui/tools.js"></script>

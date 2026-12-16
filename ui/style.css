@@ -108,7 +108,7 @@ h2 { font: 600 1.375rem/1.2 var(--sans); letter-spacing: -.02em; margin: 0 0 .5r
 h3 { font: 600 1.125rem/1.25 var(--sans); letter-spacing: -.015em; margin: 0 0 .6rem; }
 
 /* ---------- the three sheets, as the reference's service cards ---------- */
-.roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.roles { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 1rem; margin-bottom: 2rem; }
 .role { text-align: left; border: 1px solid var(--rule); background: var(--sheet); border-radius: 18px; padding: 1.1rem 1.25rem 1.3rem;
   cursor: pointer; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: .9rem; min-height: 12rem;
   transition: border-color .2s, transform .2s; }
@@ -270,3 +270,26 @@ code { background: var(--paper); padding: .05rem .35rem; border-radius: 6px; fon
 body[data-view="refresh"] .subviews, body[data-view="reports"] .subviews,
 body[data-view="boards"] .subviews, body[data-view="settings"] .subviews { display: inline-flex; }
 .subviews button:not(.on):hover { color: var(--ink); }
+
+/* ---------- setup ---------- */
+.form-grid .field { display: flex; flex-direction: column; gap: .3rem; font-size: .8125rem; color: var(--ink-soft); }
+.hint { font-size: .75rem; color: var(--ink-faint); }
+.hint code { font-size: .75rem; color: var(--ink-soft); }
+.chipin { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding: .35rem; min-height: 2.6rem; cursor: text;
+  border: 1px solid var(--rule); border-radius: 12px; background: #100E0D; }
+.chipin:focus-within { border-color: var(--ink-faint); }
+.chipin input:not([type=checkbox]) { flex: 1 1 9rem; width: auto; min-width: 6rem; border: 0; background: none; padding: .25rem .45rem; }
+.chipin input:focus-visible { outline: none; }
+.chipv { display: inline-flex; align-items: center; gap: .15rem; padding: .15rem .2rem .15rem .7rem; border-radius: 999px;
+  border: 1px solid var(--rule); background: var(--raise); color: var(--ink); font-size: .8125rem; }
+.chipv button { display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border: 0; border-radius: 50%; padding: 0;
+  background: none; color: var(--ink-faint); cursor: pointer; font-size: .95rem; line-height: 1; }
+.chipv button:hover { color: var(--ink); background: var(--rule); }
+.su-role { border: 1px solid var(--rule); border-radius: 14px; padding: 1rem 1.2rem .4rem; margin: .9rem 0; background: var(--raise); }
+.su-role header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.su-role h4 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.su-name { display: flex; flex-direction: column; gap: .3rem; font-size: .8125rem; color: var(--ink-soft); flex: 0 1 20rem; }
+.su-resume { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; color: var(--ink); font-size: .875rem; }
+.su-resume label:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#view-setup > .form-row { max-width: 64rem; }
