@@ -28,3 +28,7 @@ launch/frames/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Plan-execution scratch
+.superpowers/
+.pytest_cache/
