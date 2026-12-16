@@ -1,4 +1,4 @@
-"""desk.py: the internship desk in one small command tool. Short output on purpose (cheap for Claude to read).
+"""desk.py: AutoIntern in one small command tool. Short output on purpose (cheap for Claude to read).
 
   python desk.py status                         counts per sheet, closing soon, last refresh
   python desk.py next [-s cyb|da|swe] [-n 8] [--sort posted|fit|deadline]
@@ -223,7 +223,7 @@ def cmd_report(a):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(prog="desk", description="Internship desk. See the top of desk.py for examples.")
+    ap = argparse.ArgumentParser(prog="desk", description="AutoIntern. See the top of desk.py for examples.")
     sp = ap.add_subparsers(dest="cmd", required=True)
     sp.add_parser("status").set_defaults(f=cmd_status)
     p = sp.add_parser("next"); p.add_argument("-s", "--sheet"); p.add_argument("-n", type=int, default=8)

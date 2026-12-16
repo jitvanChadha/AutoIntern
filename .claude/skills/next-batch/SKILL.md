@@ -3,7 +3,7 @@ name: next-batch
 description: The user's internship applications. Use for "next batch", "apply to more internships", "keep applying", "what's left to apply to", "internship status", "check new internships", or any request about Internships.xlsx, the internship dashboard or the automation folder. Drives the desk.py tool so applying costs few tokens.
 ---
 
-# Internship desk
+# AutoIntern
 
 Everything lives in this repository's root folder (the one holding `desk.py`). Run every command from there:
 `python desk.py ...`.
@@ -66,5 +66,5 @@ one page at a time, adding finds with `desk.py add`.
 - Solve CAPTCHAs. Stop and hand over.
 
 ## If tokens run out
-The user can carry on alone: double-click `Open internship desk.bat`, go to **Apply**. It's the same queue, briefs,
+The user can carry on alone: double-click `Open AutoIntern.bat`, go to **Apply**. It's the same queue, briefs,
 answers and checklist, and it writes to the same sheet.

@@ -1,6 +1,6 @@
 # AutoIntern
 
-**An internship desk that finds listings while you sleep and keeps every application in one spreadsheet.**
+**AutoIntern finds internship listings while you sleep and keeps every application in one spreadsheet.**
 
 AutoIntern searches Internshala, Wellfound, Hacker News and company career boards (Greenhouse, Lever, Ashby) every
 three hours, files each paid internship into a sheet per role (the example sets up Software Developer, Data Analyst and
@@ -28,7 +28,7 @@ python desk.py status
 The first run copies `config.example.json` to `config.json` and `answers.example.json` to `answers.json`, and creates
 an empty `Internships.xlsx`. Then:
 
-1. Double-click **`Open internship desk.bat`** (or run `python server.py`). The dashboard opens on **Setup** the first
+1. Double-click **`Open AutoIntern.bat`** (or run `python server.py`). The dashboard opens on **Setup** the first
    time: pick your cities, work from home, minimum stipend and your roles (from a list of common fields or your own),
    upload a resume for each role, and press **Save setup**. Each role gets its own sheet.
 2. Fill in your own answers in `answers.json`.
@@ -41,7 +41,7 @@ never leave your computer.
 
 | | With Claude | By yourself (manual mode) |
 |---|---|---|
-| Start | Open Claude Code in this folder and say "next batch" (skill: `next-batch`) | Double-click `Open internship desk.bat`, then **Apply** |
+| Start | Open Claude Code in this folder and say "next batch" (skill: `next-batch`) | Double-click `Open AutoIntern.bat`, then **Apply** |
 | What's left | `python desk.py next` | Apply tab queue, or Listings |
 | Posting essentials | `python desk.py brief <id>` | "Show key points" |
 | Form answers | `python desk.py answers` | "Your saved answers" with Copy buttons |
@@ -64,7 +64,7 @@ read whole job pages or take screenshots to know what to do. Run `python desk.py
 | `answers.json` | Your saved form answers, the things to always decide yourself, and the checklist (template: `answers.example.json`) |
 | `mark.py` | Old name; forwards to desk.py |
 | `common.py` | Shared code: polite fetching, site parsers, safe sheet editing |
-| `server.py`, `ui/` | The dashboard (`Open internship desk.bat` starts it) |
+| `server.py`, `ui/` | The dashboard (`Open AutoIntern.bat` starts it) |
 | `linkedin_mail.py` | LinkedIn postings from LinkedIn's job alert emails (read-only Gmail access) |
 | `hn.py` | Internships from Hacker News (Who is hiring? thread, YC job posts) |
 | `ats.py` | Reads company career boards (Greenhouse, Lever, Ashby, Workday) and detects which one a careers page uses |
@@ -78,7 +78,7 @@ read whole job pages or take screenshots to know what to do. Run `python desk.py
 
 ## The dashboard
 
-Double-click **`Open internship desk.bat`**. Your browser opens http://127.0.0.1:8765 and stays connected to the
+Double-click **`Open AutoIntern.bat`**. Your browser opens http://127.0.0.1:8765 and stays connected to the
 same sheet, reports and settings as everything else. Close the black window to stop it.
 
 - **Listings**: your sheets with what's left, newest posting first (or best fit, closing soonest, stipend). Open a posting, then mark it

@@ -409,7 +409,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     url = f"http://127.0.0.1:{PORT}/"
-    print("Internship desk running at", url, "(close this window to stop)")
+    print("AutoIntern running at", url, "(close this window to stop)")
     if "--no-browser" not in sys.argv:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     srv.serve_forever()
