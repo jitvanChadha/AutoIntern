@@ -1,6 +1,7 @@
 import copy
 import json
 import pathlib
+import re
 import sys
 
 import pytest
@@ -25,7 +26,7 @@ def test_parse_slugs_roundtrip():
 def test_words_and_regex():
     assert sc.words_from_rx("full.?stack|(?<!quality )analy|web dev") == ["full.?stack", "(?<!quality )analy", "web dev"]
     assert sc.words_from_rx(None) == []
-    assert sc.rx_from_words(["c++", "full.?stack"], {"full.?stack"}) == r"c\+\+|full.?stack"
+    assert sc.rx_from_words(["c++ dev", "full.?stack"], {"full.?stack": "full.?stack"}) == r"c\+\+ dev|full.?stack"
 
 
 def test_view_of_jitvan_config():
@@ -59,7 +60,7 @@ def test_apply_new_role():
     new = sc.apply_setup(cfg, v)
     m = new["roles"]["Marketing"]
     assert m["internshala"] == ["marketing-internship-in-pune", "digital-marketing-internship-in-pune"]
-    assert m["relevant"] == m["title_rule"] == "marketing|seo"
+    assert m["relevant"] == m["title_rule"] == r"marketing|(?<![a-z0-9])seo(?![a-z0-9])"
     assert m["wellfound"] == []
     assert new["classify_order"][-1] == "Marketing"
     assert "pune" in new["locations"] and "remote" not in new["locations"]
@@ -96,3 +97,42 @@ def test_shortcuts():
     assert s["swe"] == "Software Developer" and s["da"] == "Data Analyst" and s["cyb"] == "Cybersecurity"
     p = sc.shortcuts(["Product Design"])
     assert p["pd"] == "Product Design" and p["product"] == "Product Design" and p["product design"] == "Product Design"
+
+
+def test_short_words_match_whole_words_only():
+    rx = sc.rx_from_words(["ml", "ai", "c++", "machine learning"], {})
+    for title in ["HTML Developer", "Email Marketing", "Sales Trainee"]:
+        assert not re.search(rx, title, re.I), title
+    for title in ["ML Intern", "AI/ML intern", "C++ Developer", "Machine Learning Intern"]:
+        assert re.search(rx, title, re.I), title
+    assert [sc.display_word(p) for p in sc.words_from_rx(rx)] == ["ml", "ai", "c++", "machine learning"]
+    assert sc.display_word(r"\bweb\b") == r"\bweb\b"
+    assert sc.display_word("full.?stack") == "full.?stack"
+
+
+def test_typed_words_show_plain_and_survive_unchanged_save():
+    cfg = example()
+    v = sc.setup_view(cfg, False)
+    v["roles"].append({"name": "Systems", "categories": ["embedded-systems"], "title_words": ["c++", "ml", ".net"], "skills": []})
+    cfg2 = sc.apply_setup(cfg, v)
+    v2 = sc.setup_view(cfg2, False)
+    assert v2["roles"][-1]["title_words"] == ["c++", "ml", ".net"]
+    cfg3 = sc.apply_setup(copy.deepcopy(cfg2), v2)
+    assert cfg3["roles"]["Systems"]["relevant"] == cfg2["roles"]["Systems"]["relevant"]
+    v2["roles"][-1]["title_words"].append("rust")  # editing keeps the earlier pieces as they were
+    cfg4 = sc.apply_setup(copy.deepcopy(cfg2), v2)
+    assert cfg4["roles"]["Systems"]["relevant"].startswith(cfg2["roles"]["Systems"]["relevant"] + "|")
+
+
+def test_odd_slugs_are_kept_as_extra():
+    odd = ["data-science-internship-in-bangalore/stipend-10000", "x-internship-in-bangalore,mumbai"]
+    assert sc.parse_slugs(odd) == {"categories": [], "cities": [], "remote": False, "extra": odd}
+    cfg = example()
+    cfg["roles"]["Data Analyst"]["internshala"] += odd
+    new = sc.apply_setup(copy.deepcopy(cfg), sc.setup_view(cfg, False))
+    assert new["roles"]["Data Analyst"]["internshala"] == cfg["roles"]["Data Analyst"]["internshala"]
+
+
+def test_save_marks_setup_done():
+    cfg = example()
+    assert sc.apply_setup(cfg, sc.setup_view(cfg, False))["setup_done"] is True

@@ -10,7 +10,6 @@ Never applies to anything. Usage:  python refresh.py [--dry-run] [--role "Cybers
 """
 import argparse
 import datetime as dt
-import functools
 import os
 import re
 import sys
@@ -23,7 +22,8 @@ import linkedin_mail
 from sheet_ops import SheetBusy, merge_user_edits, sheet_lock
 
 from common import (CFG, HERE, classify, fetch, fit_for, internshala_cards, internshala_detail, is_caution,
-                    location_ok, nums, parse_apply_by, parse_posted, read_sheet, wellfound_internships, write_sheet)
+                    location_ok, nums, off_topic_for, parse_apply_by, parse_posted, read_sheet, tab,
+                    wellfound_internships, write_sheet)
 
 sys.stdout.reconfigure(encoding="utf-8")
 TODAY = dt.date.today()
@@ -44,32 +44,6 @@ def board_jobs(b, every=False):
 
 def log(*a):
     print(*a, flush=True)
-
-
-# Titles most tech roles don't want. Each is (pattern, a plain word it stands for). A role keeps a term when its own
-# title words match that word, so a Marketing role still sees "Marketing Intern".
-OFF_TOPIC_TERMS = [
-    (r"business", "business"), (r"sales", "sales"), (r"marketing", "marketing"), (r"growth", "growth"), (r"hr\b", "hr"),
-    (r"human resource", "human resource"), (r"recruit", "recruit"), (r"telecall", "telecaller"),
-    (r"customer support", "customer support"), (r"content writ", "content writing"), (r"graphic", "graphic"),
-    (r"video", "video"), (r"social media", "social media"), (r"operations executive", "operations executive"),
-    (r"account", "accounts"), (r"data entry", "data entry"), (r"ceo office", "ceo office"), (r"founder", "founder"),
-    (r"merchandis", "merchandising"), (r"\bgtm\b", "gtm"), (r"aeo", "aeo"), (r"geo specialist", "geo specialist"),
-    (r"generalist", "generalist"), (r"product specialist", "product specialist"), (r"people partner", "people partner"),
-    (r"customer success", "customer success"),
-]
-_NEVER = re.compile(r"(?!x)x")
-
-
-@functools.lru_cache(maxsize=64)
-def off_topic_for(relevant):
-    """Off-topic titles for a role whose title words are the regex `relevant`."""
-    try:
-        rel = re.compile(relevant or _NEVER.pattern, re.I)
-    except re.error:
-        rel = _NEVER
-    terms = [pat for pat, word in OFF_TOPIC_TERMS if not rel.search(word)]
-    return re.compile("|".join(terms), re.I) if terms else _NEVER
 
 
 def off_topic_everywhere(title):
@@ -177,7 +151,7 @@ def main():
     report = [f"# Internship refresh, {TODAY:%d %b %Y}", ""]
     totals = {"new": 0, "closed": 0, "deadline": []}
     roles = [r for r in CFG["roles"] if not args.role or r == args.role]
-    sheets = {role: read_sheet(wb[role]) for role in CFG["roles"]}
+    sheets = {role: read_sheet(tab(wb, role)) for role in CFG["roles"]}
     # every link in any sheet, so a listing is never added to two sheets
     known = {r["_link"] for rows in sheets.values() for r in rows if r.get("_link")}
     applied_pairs = {(str(r["Company"]).strip().lower(), str(r["Role"]).strip().lower())
@@ -258,7 +232,7 @@ def main():
     # -- 3. vet and add, sheet by sheet
     final = {}
     for role in roles:
-        ws, rows, closed = wb[role], sheets[role], closed_by[role]
+        ws, rows, closed = tab(wb, role), sheets[role], closed_by[role]
         added = []
         for c in cands[role]:
             caution = is_caution(c["company"])
@@ -331,7 +305,7 @@ def main():
                 wb2 = load_workbook(CFG["sheet"])
                 for role, rows in final.items():
                     dropped = {r.get("_link") for r in closed_by[role] if r.get("_link")}
-                    write_sheet(wb2[role], merge_user_edits(rows, read_sheet(wb2[role]), dropped))
+                    write_sheet(tab(wb2, role), merge_user_edits(rows, read_sheet(tab(wb2, role)), dropped))
                 wb2.save(CFG["sheet"])
         except SheetBusy as e:
             report.insert(2, f"\n**{e} The sheet was NOT updated this run.**\n")

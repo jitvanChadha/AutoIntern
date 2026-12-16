@@ -24,7 +24,7 @@ import linkedin_mail
 import sheet_ops
 from brief import brief
 import setup_cfg
-from common import CFG, HERE, classify, ensure_sheet, resolve_paths
+from common import CFG, HERE, classify, resolve_paths, tab
 
 PORT = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 8765
 UI = HERE / "ui"
@@ -99,10 +99,16 @@ def save_setup(body):
     new = setup_cfg.apply_setup(load_cfg(), body)
     save_cfg(new)
     out = setup_cfg.setup_view(new, False)
-    try:
-        ensure_sheet()
-    except PermissionError:
-        out["warning"] = "Setup saved. Close the sheet in Excel so the new tabs can be added; they'll appear on the next refresh."
+    try:  # add tabs for new roles now; if the sheet is busy, the next write adds them
+        with sheet_ops.sheet_lock(wait=10):
+            wb = load_workbook(CFG["sheet"])
+            n = len(wb.sheetnames)
+            for role in new["roles"]:
+                tab(wb, role)
+            if len(wb.sheetnames) != n:
+                wb.save(CFG["sheet"])
+    except (PermissionError, sheet_ops.SheetBusy):
+        out["warning"] = "Setup saved. The sheet is open or busy, so the new tabs will be added the next time it's written to."
     return out
 
 

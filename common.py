@@ -1,5 +1,6 @@
 """Shared helpers: config, polite fetching, site parsers, and safe sheet I/O."""
 import copy
+import functools
 import datetime as dt
 import html as H
 import json
@@ -10,6 +11,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+import setup_cfg  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
@@ -44,26 +47,32 @@ HEAD = ["#", "Company", "Role", "Location", "Stipend (₹/month)", "Min ₹", "M
 MON = {m: i for i, m in enumerate(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], 1)}
 
 
-def ensure_sheet():
-    """Make sure the workbook exists and has a tab (header row only) for every configured role.
-    Tabs for roles that were removed are left alone, with their rows."""
-    from openpyxl import Workbook, load_workbook
+def tab(wb, role):
+    """The role's tab in an open workbook, matched without regard to case (Excel's rule); added, header row only,
+    if the role has none yet. Tabs of removed roles are never touched."""
+    for name in wb.sheetnames:
+        if name.lower() == role.lower():
+            return wb[name]
     from openpyxl.styles import Font
+    ws = wb.create_sheet(role[:31])
+    ws.append(HEAD)
+    for c in ws[1]:
+        c.font = Font(bold=True)
+    ws.freeze_panes = "A2"
+    return ws
+
+
+def ensure_sheet():
+    """Create the workbook, one tab per role, if it doesn't exist yet. An existing one is left alone: new roles'
+    tabs are added by whatever writes to the sheet next (tab())."""
     path = Path(CFG["sheet"])
     if path.exists():
-        wb = load_workbook(path)
-    else:
-        wb = Workbook()
-        wb.remove(wb.active)
-    missing = [r for r in CFG["roles"] if r not in wb.sheetnames]
-    if not missing and path.exists():
         return
-    for role in missing:
-        ws = wb.create_sheet(role)
-        ws.append(HEAD)
-        for c in ws[1]:
-            c.font = Font(bold=True)
-        ws.freeze_panes = "A2"
+    from openpyxl import Workbook
+    wb = Workbook()
+    wb.remove(wb.active)
+    for role in CFG["roles"]:
+        tab(wb, role)
     path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(path)
 
@@ -145,10 +154,32 @@ def parse_posted(text, base):
     return None
 
 
+# Titles most tech roles don't want. A role keeps a term when one of its own title words matches it,
+# so a Marketing role still sees "Marketing Intern" while Data Analyst still drops "Data Entry".
+OFF_TOPIC_TERMS = [
+    r"business", r"sales", r"marketing", r"growth", r"hr\b", r"human resource", r"recruit", r"telecall",
+    r"customer support", r"content writ", r"graphic", r"video", r"social media", r"operations executive", r"account",
+    r"data entry", r"ceo office", r"founder", r"merchandis", r"\bgtm\b", r"aeo", r"geo specialist", r"generalist",
+    r"product specialist", r"people partner", r"customer success",
+]
+_NEVER = re.compile(r"(?!x)x")
+
+
+@functools.lru_cache(maxsize=64)
+def off_topic_for(relevant):
+    """Off-topic titles for a role whose title words are the regex `relevant`."""
+    words = [setup_cfg.display_word(p).lower() for p in setup_cfg.words_from_rx(relevant)]
+    terms = [t for t in OFF_TOPIC_TERMS if not any(re.search(t, w, re.I) for w in words)]
+    return re.compile("|".join(terms), re.I) if terms else _NEVER
+
+
 def classify(title, extra=""):
     """Which sheet a listing belongs to, from its title: the first role whose 'title_rule' matches (config order
     Cybersecurity, Data Analyst, Software Developer). Falls back to skill overlap; None if nothing fits."""
-    rules = CFG.get("classify_order", list(CFG["roles"]))
+    rules = [r for r in CFG.get("classify_order", list(CFG["roles"])) if r in CFG["roles"]
+             and not off_topic_for(CFG["roles"][r].get("relevant", "")).search(title)]
+    if not rules:
+        return None
     for role in rules:
         rx = CFG["roles"][role].get("title_rule")
         if rx and re.search(rx, title, re.I):

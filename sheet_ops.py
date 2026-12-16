@@ -14,7 +14,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-from common import CFG, HERE, classify, fit_for, is_caution, read_sheet, write_sheet
+from common import CFG, HERE, classify, fit_for, is_caution, read_sheet, tab, write_sheet
 
 LOCK = HERE / "logs" / "sheet.lock"
 USER_FIELDS = ("Applied", "Status", "Applied on", "Notes")
@@ -99,7 +99,7 @@ def as_dict(sheet, r, i=0):
 
 def listings():
     wb = load_workbook(CFG["sheet"])
-    return {sheet: [as_dict(sheet, r, i) for i, r in enumerate(read_sheet(wb[sheet]))] for sheet in CFG["roles"]}
+    return {sheet: [as_dict(sheet, r, i) for i, r in enumerate(read_sheet(tab(wb, sheet)))] for sheet in CFG["roles"]}
 
 
 def find(key):
@@ -121,7 +121,7 @@ def update_row(key, action, status=None, note=None):
     with sheet_lock():
         wb = load_workbook(CFG["sheet"])
         for sheet in CFG["roles"]:
-            ws = wb[sheet]
+            ws = tab(wb, sheet)
             rows = read_sheet(ws)
             hit = next((r for r in rows if row_id(r) == rid), None)
             if not hit:
@@ -167,7 +167,7 @@ def add_listing(b):
     with sheet_lock():
         wb = load_workbook(CFG["sheet"])
         for s in CFG["roles"]:
-            for r in read_sheet(wb[s]):
+            for r in read_sheet(tab(wb, s)):
                 if r.get("_link") == url:
                     raise ValueError(f"Already in the {s} sheet: {r['Company']}, {r['Role']}.")
         today = dt.datetime.combine(dt.date.today(), dt.time())
@@ -184,7 +184,7 @@ def add_listing(b):
                "Applied": "No", "Status": "To apply",
                "Notes": f"Found {dt.date.today():%d %b}" + (f". {b['note'].strip()}" if b.get("note") else ""),
                "_link": url, "_resume": os.path.relpath(CFG["resumes"][sheet], os.path.dirname(CFG["sheet"]))}
-        ws = wb[sheet]
+        ws = tab(wb, sheet)
         rows = read_sheet(ws)
         rows.insert(next((i for i, r in enumerate(rows) if r.get("Applied") == "Yes"), len(rows)), row)
         write_sheet(ws, rows)

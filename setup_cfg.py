@@ -53,6 +53,9 @@ PRESETS = [
 
 BAD_NAME = re.compile(r"[\[\]:*?/\\]")
 CAT_RX = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+CITY_RX = re.compile(r"^[a-z]+(?:-[a-z]+)*$")
+# Short words (ml, ai, ux, soc) only match as whole words, so "ml" doesn't match "HTML"
+B0, B1 = r"(?<![a-z0-9])", r"(?![a-z0-9])"
 
 
 # ---------------------------------------------------------------- slugs
@@ -65,7 +68,7 @@ def parse_slugs(slugs):
     out = {"categories": [], "cities": [], "remote": False, "extra": []}
     for s in slugs or []:
         m = re.match(r"^work-from-home-(.+)-internships$", s)
-        if m:
+        if m and CAT_RX.match(m.group(1)):
             out["remote"] = True
             cat = m.group(1)
         else:
@@ -74,6 +77,9 @@ def parse_slugs(slugs):
                 out["extra"].append(s)
                 continue
             cat, city = m.groups()
+            if not CITY_RX.match(city) or not CAT_RX.match(cat):  # e.g. ".../stipend-10000": keep as written
+                out["extra"].append(s)
+                continue
             if city not in out["cities"]:
                 out["cities"].append(city)
         if cat not in out["categories"]:
@@ -120,9 +126,21 @@ def _escape(w):
     return re.escape(w).replace("\\ ", " ")
 
 
-def rx_from_words(words, keep_raw):
-    """Words a newcomer typed are matched literally; words that were already regex pieces stay as they were."""
-    return "|".join(w if w in keep_raw else _escape(w) for w in words)
+def literal(w):
+    e = _escape(w)
+    return f"{B0}{e}{B1}" if len(w) <= 3 else e
+
+
+def display_word(piece):
+    """How a regex piece is shown on the page: typed words come back as typed, hand-written regex stays as is."""
+    inner = piece[len(B0):-len(B1)] if piece.startswith(B0) and piece.endswith(B1) else piece
+    plain = re.sub(r"\\(.)", r"\1", inner)
+    return plain if _escape(plain) == inner else piece
+
+
+def rx_from_words(words, raw):
+    """raw maps a shown word to the regex piece it came from; those stay as they were, new words match literally."""
+    return "|".join(raw.get(w) or literal(w) for w in words)
 
 
 # ---------------------------------------------------------------- view
@@ -152,7 +170,7 @@ def setup_view(cfg, first_run):
         p = parse_slugs(rc.get("internshala"))
         resume = cfg.get("resumes", {}).get(name, "")
         roles.append({"name": name, "categories": p["categories"], "extra": p["extra"],
-                      "title_words": words_from_rx(rc.get("title_rule") or rc.get("relevant")),
+                      "title_words": [display_word(p) for p in words_from_rx(rc.get("title_rule") or rc.get("relevant"))],
                       "skills": list(rc.get("skills", [])),
                       "resume": Path(resume).name if resume else "", "has_resume": _resume_exists(resume)})
     return {"first_run": bool(first_run), "cities": cities, "remote": remote,
@@ -237,7 +255,7 @@ def apply_setup(cfg, payload):
         if not (old and geo_same and cats == old["categories"] and extra == old["extra"]):
             rc["internshala"] = build_slugs(cats, cities, remote, extra)
         if not (old and words == old["title_words"]):
-            raw = set(words_from_rx(rc.get("relevant"))) | set(words_from_rx(rc.get("title_rule")))
+            raw = {display_word(p): p for p in words_from_rx(rc.get("relevant")) + words_from_rx(rc.get("title_rule"))}
             rx = rx_from_words(words, raw)
             try:
                 re.compile(rx)
@@ -250,6 +268,7 @@ def apply_setup(cfg, payload):
         if not new["resumes"].get(name):
             new["resumes"][name] = resume_path(name)
     new["roles"] = roles
+    new["setup_done"] = True  # ends first run even if the defaults were kept
 
     if not geo_same:
         locs = []
