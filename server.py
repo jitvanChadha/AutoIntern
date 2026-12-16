@@ -23,7 +23,8 @@ import ats
 import linkedin_mail
 import sheet_ops
 from brief import brief
-from common import CFG, HERE, classify, resolve_paths
+import setup_cfg
+from common import CFG, HERE, classify, ensure_sheet, resolve_paths
 
 PORT = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 8765
 UI = HERE / "ui"
@@ -86,6 +87,40 @@ def answers():
 
 def load_cfg():
     return json.loads((HERE / "config.json").read_text(encoding="utf-8"))
+
+
+def first_run():
+    """True until the person saves their own setup (config.json is still the example's copy)."""
+    ex = HERE / "config.example.json"
+    return ex.exists() and load_cfg() == json.loads(ex.read_text(encoding="utf-8"))
+
+
+def save_setup(body):
+    new = setup_cfg.apply_setup(load_cfg(), body)
+    save_cfg(new)
+    out = setup_cfg.setup_view(new, False)
+    try:
+        ensure_sheet()
+    except PermissionError:
+        out["warning"] = "Setup saved. Close the sheet in Excel so the new tabs can be added; they'll appear on the next refresh."
+    return out
+
+
+def save_resume(role, data):
+    role = (role or "").strip()
+    if not role or len(role) > 31 or setup_cfg.BAD_NAME.search(role):
+        raise ValueError("Pick a role for this resume.")
+    if not data.startswith(b"%PDF"):
+        raise ValueError("That file isn't a PDF. Export your resume as a PDF and try again.")
+    rel = setup_cfg.resume_path(role)
+    dest = HERE / rel
+    dest.parent.mkdir(exist_ok=True)
+    dest.write_bytes(data)
+    c = load_cfg()
+    if role in c["roles"]:
+        c.setdefault("resumes", {})[role] = rel
+        save_cfg(c)
+    return {"role": role, "resume": dest.name, "has_resume": True}
 
 
 def save_cfg(c):
@@ -180,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def _guard(self, post=False):
+    def _guard(self, post=False, ctype="application/json"):
         # Only this machine's browser, on this exact address (blocks other websites and DNS rebinding)
         if self.headers.get("Host") not in ALLOWED_HOSTS:
             return False
@@ -188,9 +223,22 @@ class Handler(BaseHTTPRequestHandler):
             origin = self.headers.get("Origin")
             if origin and urlparse(origin).netloc not in ALLOWED_HOSTS:
                 return False
-            if "application/json" not in (self.headers.get("Content-Type") or ""):
+            if ctype not in (self.headers.get("Content-Type") or ""):
                 return False
         return True
+
+    def _resume_upload(self):
+        if not self._guard(post=True, ctype="application/pdf"):
+            return self._send(403, {"error": "forbidden"})
+        size = int(self.headers.get("Content-Length") or 0)
+        if not 0 < size <= 5_000_000:
+            return self._send(413, {"error": "Resumes should be a PDF under 5 MB."})
+        data = self.rfile.read(size)
+        role = parse_qs(urlparse(self.path).query).get("role", [""])[0]
+        try:
+            return self._send(200, save_resume(role, data))
+        except (ValueError, OSError) as e:
+            return self._send(400, {"error": str(e)})
 
     def do_GET(self):
         if not self._guard():
@@ -226,6 +274,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"name": name, "text": (REPORTS / f"{name}.md").read_text(encoding="utf-8")})
             if u.path == "/api/config":
                 return self._send(200, load_cfg())
+            if u.path == "/api/setup":
+                return self._send(200, setup_cfg.setup_view(load_cfg(), first_run()))
             if u.path == "/api/schedule":
                 return self._send(200, schedule())
             if u.path == "/api/linkedin":
@@ -238,6 +288,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(500, {"error": str(e)})
 
     def do_POST(self):
+        if urlparse(self.path).path == "/api/setup/resume":
+            return self._resume_upload()
         if not self._guard(post=True):
             return self._send(403, {"error": "forbidden"})
         try:
@@ -251,6 +303,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(400, {"error": "bad JSON"})
         p = urlparse(self.path).path
         try:
+            if p == "/api/setup":
+                return self._send(200, save_setup(body))
             if p == "/api/mark":
                 note = body.get("note")
                 if note is not None and not isinstance(note, str):

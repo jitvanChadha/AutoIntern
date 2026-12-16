@@ -218,7 +218,7 @@ def apply_setup(cfg, payload):
         if not name:
             raise ValueError("Every role needs a name.")
         if len(name) > 31 or BAD_NAME.search(name):
-            raise ValueError(f"'{name[:40]}' can't be a sheet name: keep it under 32 characters, without [ ] : * ? / \\")
+            raise ValueError(f"The role name {name[:40]} can't be a sheet name: keep it under 32 characters, without [ ] : * ? / \\")
         if name.lower() in seen:
             raise ValueError(f"There are two roles called '{name}'.")
         seen.add(name.lower())
