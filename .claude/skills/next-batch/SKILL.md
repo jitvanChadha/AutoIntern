@@ -24,16 +24,17 @@ The sheet is the `sheet` path in `config.json` (default `Internships.xlsx`). Nev
 | Need | Command |
 |---|---|
 | Overview | `python desk.py status` |
-| What to apply to | `python desk.py next [-s swe\|da\|cyb] [-n 8] [--sort fit\|deadline\|posted] [--flagged]` |
+| What to apply to | `python desk.py next [-s <sheet>] [-n 8] [--sort fit\|deadline\|posted] [--flagged]` |
 | One listing | `python desk.py show <id>` / `python desk.py brief <id>` |
 | Record the outcome | `python desk.py mark <id> applied "how, which resume"` / `skipped "why"` / `interview` / `offer` / `rejected` / `closed` / `todo` |
 | A posting found in the browser (LinkedIn etc.) | `python desk.py add <url> "<company>" "<role>" [--location ..] [--stipend ..]` |
 | Saved form answers | `python desk.py answers [key]` |
-| Resume to upload | `python desk.py resume <swe\|da\|cyb>` |
+| Resume to upload | `python desk.py resume <sheet>` |
 | New listings now | `python desk.py refresh --new-only` (a few minutes; only if asked, since it also runs every 3 hours by itself) |
 | Latest refresh | `python desk.py report` |
 
-`<id>` is the 6-character id from `next`.
+`<id>` is the 6-character id from `next`. `<sheet>` is a role name or its shortcut (`swe`, `da`, `cyb` for the example roles, otherwise the
+initials or first word of the role, like `pd` for Product Design); a wrong one prints the list.
 
 ## Next batch
 1. `desk.py next` (with the sheet the user named). Propose 5-8, with deadlines and High fit first. Mention any FEE,

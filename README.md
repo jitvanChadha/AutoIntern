@@ -3,7 +3,8 @@
 **An internship desk that finds listings while you sleep and keeps every application in one spreadsheet.**
 
 AutoIntern searches Internshala, Wellfound, Hacker News and company career boards (Greenhouse, Lever, Ashby) every
-three hours, files each paid internship into one of three sheets (Software Developer, Data Analyst, Cybersecurity),
+three hours, files each paid internship into a sheet per role (the example sets up Software Developer, Data Analyst and
+Cybersecurity; pick your own on the Setup page),
 and gives you a local dashboard and a Claude Code routine for applying, one listing at a time, with the right resume.
 **Nothing here ever submits an application on its own.**
 
@@ -25,12 +26,13 @@ python desk.py status
 ```
 
 The first run copies `config.example.json` to `config.json` and `answers.example.json` to `answers.json`, and creates
-an empty `Internships.xlsx` with the three sheets. Then:
+an empty `Internships.xlsx`. Then:
 
-1. Put your resumes in `resumes/` (or point `resumes` in `config.json` at them).
+1. Double-click **`Open internship desk.bat`** (or run `python server.py`). The dashboard opens on **Setup** the first
+   time: pick your cities, work from home, minimum stipend and your roles (from a list of common fields or your own),
+   upload a resume for each role, and press **Save setup**. Each role gets its own sheet.
 2. Fill in your own answers in `answers.json`.
-3. Adjust roles, search pages, minimum stipend and locations in `config.json` (the example searches Bengaluru and remote).
-4. Double-click **`Open internship desk.bat`** to open the dashboard, or run `python refresh.py` to search now.
+3. Press **Find new listings**, or run `python refresh.py`, to search now.
 
 Your `config.json`, `answers.json`, `secrets.env`, spreadsheet, resumes, reports and logs are git-ignored, so they
 never leave your computer.
@@ -79,12 +81,13 @@ read whole job pages or take screenshots to know what to do. Run `python desk.py
 Double-click **`Open internship desk.bat`**. Your browser opens http://127.0.0.1:8765 and stays connected to the
 same sheet, reports and settings as everything else. Close the black window to stop it.
 
-- **Listings**: your three sheets with what's left, newest posting first (or best fit, closing soonest, stipend). Open a posting, then mark it
+- **Listings**: your sheets with what's left, newest posting first (or best fit, closing soonest, stipend). Open a posting, then mark it
   Applied or Skip. Click a row for details, the right resume, status (Interview, Offer, Rejected...) and notes.
-- **Refresh**: run the search now, for one sheet or all three, or as a preview that doesn't touch the sheet.
+- **Refresh**: run the search now, for one sheet or all of them, or as a preview that doesn't touch the sheet.
 - **Reports**: every refresh's report by day.
 - **Company boards**: paste a careers link, detect its hiring system, test it, and start watching it.
 - **Settings**: minimum stipend, flagged companies, and how often the refresh runs (or turn it off).
+- **Setup**: where to look and which roles to search for (see "Changing what it looks for").
 
 It only answers your own browser on this computer. If `Internships.xlsx` is open in Excel, changes can't be saved:
 close Excel and click again.
@@ -94,10 +97,10 @@ close Excel and click again.
 What each run does:
 1. Searches Internshala category pages, Wellfound, the company career boards under `company_boards`, and Hacker News
    (the monthly "Who is hiring?" thread and YC startups' job posts, kept only if open to India or worldwide remote).
-   Every new listing is filed under Cybersecurity, Data Analyst or Software Developer by its title (`title_rule` in
-   `config.json`), whichever search found it, and never goes into two sheets.
-2. Keeps only listings that are paid at least Rs 10,000/month, in Bangalore or remote, and relevant to the role.
-   Sales, marketing and HR roles are dropped.
+   Every new listing is filed under one of your roles by its title (`title_rule` in `config.json`, in the order of
+   `classify_order`), whichever search found it, and never goes into two sheets.
+2. Keeps only listings that pay at least your minimum stipend, are in one of your cities or remote, and match the
+   role's title words. Sales, marketing, HR and similar titles are dropped, unless one of your roles asks for them.
 3. Opens each new Internshala posting: drops closed and PRO-only ones, flags any mention of a fee.
 4. Re-checks every row you haven't applied to (first run of the day only, to keep the number of page loads low). Closed rows are removed (set `remove_closed_unapplied` to `false`
    in `config.json` to keep them marked "Closed" instead).
@@ -148,8 +151,14 @@ added in the meantime.
 
 ## Changing what it looks for
 
-Everything is in `config.json`: add Internshala category slugs under a role, change `min_stipend_per_month`,
-or add names to `caution_companies`.
+Use the **Setup** tab for the everyday changes: cities, work from home, minimum stipend, and roles with their
+Internshala categories, title words, skills and resume. Saving adds a sheet tab for any new role. Removing a role
+stops the search for it but never deletes its tab or rows. Internshala searches are built from each category and
+city (`marketing-internship-in-pune`, plus `work-from-home-marketing-internships`), so it covers India only for now.
+`desk.py` shortcuts come from the role names: `swe`, `da` and `cyb` for the example roles, and the initials or the
+first word for your own (`pd` or `product` for Product Design).
+
+Everything else is in `config.json`: Wellfound pages under a role, a role's `exclude` pattern, `caution_companies`.
 
 To follow a company's own careers page:
 ```powershell
