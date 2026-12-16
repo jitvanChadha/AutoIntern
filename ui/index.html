@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internship desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Caveat:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ui/style.css">
+<link rel="stylesheet" href="/ui/claude.css">
+</head>
+<body data-view="listings">
+<header class="top">
+  <div class="brand">Internship desk<span>.</span></div>
+  <nav class="views" aria-label="Sections">
+    <button class="view-tab active" data-view="listings">Listings</button>
+    <button class="view-tab" data-view="apply">Apply</button>
+    <button class="view-tab" data-view="refresh" data-group="sources">Sources</button>
+    <button class="view-tab claude-tab" data-view="claude">Use Claude</button>
+  </nav>
+  <div class="top-actions">
+    <button class="btn ghost" id="add-open">Add a listing</button>
+    <button class="btn solid" id="quick-refresh">Find new listings</button>
+  </div>
+</header>
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="frame">
+    <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+    <h1 id="hero-title">Internships,<br><em>one at a time</em></h1>
+    <p id="headline" class="headline">Listings from Internshala, Wellfound, Hacker News and your company boards,
+      sorted into three sheets and refreshed every three hours.</p>
+    <span class="chip c-todo" id="chip-todo"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 4-4 1.5L5.5 11z"/></svg><b>–</b> to apply</span>
+    <span class="chip c-soon" id="chip-soon"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 4-4 1.5L5.5 11z"/></svg><b>–</b> closing this week</span>
+    <span class="chip c-done" id="chip-done"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 4-4 1.5L5.5 11z"/></svg><b>–</b> applied</span>
+  </div>
+  <button class="btn primary" id="hero-apply">Start applying</button>
+</section>
+
+<main>
+  <!-- everything about where listings come from, under the one "Sources" tab -->
+  <nav class="subviews seg" aria-label="Sources">
+    <button class="sub-tab" data-view="refresh">Refresh</button>
+    <button class="sub-tab" data-view="reports">Reports</button>
+    <button class="sub-tab" data-view="boards">Company boards</button>
+    <button class="sub-tab" data-view="settings">Schedule &amp; filters</button>
+  </nav>
+  <!-- LISTINGS -->
+  <section id="view-listings" class="view">
+    <div class="sec-head">
+      <h2 class="display">Three sheets,<br><em>sorted for you</em></h2>
+      <button class="btn primary" data-open="sheet">Open sheet in Excel</button>
+    </div>
+    <div class="roles" id="roles" role="tablist"></div>
+    <div class="filters">
+      <input type="search" id="q" placeholder="Search company, role or notes" aria-label="Search">
+      <div class="seg" id="show" role="group" aria-label="Show">
+        <button data-v="todo" class="on">To apply</button>
+        <button data-v="applied">Applied</button>
+        <button data-v="other">Skipped or closed</button>
+        <button data-v="all">All</button>
+      </div>
+      <label class="sel">Sort
+        <select id="sort">
+          <option value="posted">Latest posted</option>
+          <option value="fit">Best fit first</option>
+          <option value="deadline">Closing soonest</option>
+          <option value="stipend">Highest stipend</option>
+          <option value="company">Company A–Z</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="hide-caution"> Hide flagged companies</label>
+    </div>
+    <div id="ledger" class="ledger" aria-live="polite"></div>
+  </section>
+
+  <!-- APPLY (manual mode) -->
+  <section id="view-apply" class="view" hidden>
+    <div class="sec-head"><h2 class="display">Apply by hand,<br><em>one at a time</em></h2></div>
+    <div class="filters">
+      <label class="sel">Sheet <select id="ap-sheet"><option value="">All three</option></select></label>
+      <label class="sel">Order
+        <select id="ap-order">
+          <option value="deadline">Closing soonest</option>
+          <option value="posted">Latest posted</option>
+          <option value="fit">Best fit</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="ap-flagged"> Include flagged companies</label>
+      <button class="btn primary" id="ap-start">Start applying</button>
+    </div>
+    <div id="ap-card"><p class="empty">Pick a sheet and an order, then start. You'll get one listing at a time with
+      everything you need to apply by hand: the posting's key points, the right resume, your saved answers and a checklist.</p></div>
+  </section>
+
+  <!-- REFRESH -->
+  <section id="view-refresh" class="view" hidden>
+    <div class="sec-head"><h2 class="display">Look for new<br><em>listings now</em></h2></div>
+    <div class="panel narrow">
+      <h3>Choose what to search</h3>
+      <p class="muted">Searches Internshala, Wellfound and your company boards, re-checks listings you haven't applied to,
+        then updates the sheet and writes today's report. It pauses a few seconds between pages, so a full run takes a few minutes.</p>
+      <div class="form-row">
+        <label class="sel">Sheet
+          <select id="r-role"><option value="">All three</option></select>
+        </label>
+        <label class="check"><input type="checkbox" id="r-dry"> Preview only (don't change the sheet)</label>
+        <label class="check"><input type="checkbox" id="r-norecheck"> Skip re-checking old listings</label>
+      </div>
+      <div class="form-row">
+        <button class="btn primary" id="r-start">Start refresh</button>
+        <button class="btn" id="r-stop" disabled>Stop</button>
+        <span id="r-state" class="muted"></span>
+      </div>
+    </div>
+    <pre id="r-log" class="log" tabindex="0" aria-label="Refresh output">No refresh started from here yet.</pre>
+  </section>
+
+  <!-- REPORTS -->
+  <section id="view-reports" class="view" hidden>
+    <div class="sec-head"><h2 class="display">What each refresh<br><em>turned up</em></h2></div>
+    <div class="split">
+      <ul id="report-list" class="report-list"></ul>
+      <article id="report" class="report"><p class="muted">Pick a day.</p></article>
+    </div>
+  </section>
+
+  <!-- BOARDS -->
+  <section id="view-boards" class="view" hidden>
+    <div class="sec-head"><h2 class="display">Companies<br><em>you watch</em></h2></div>
+    <div class="panel">
+      <h3>Companies you're watching</h3>
+      <p class="muted">The daily refresh reads these companies' own career boards for internships in India or remote.</p>
+      <div id="boards"></div>
+    </div>
+    <div class="panel">
+      <h3>Watch a new company</h3>
+      <div class="form-row">
+        <input id="b-url" type="url" placeholder="Paste a careers page or job link" aria-label="Careers page link" class="grow">
+        <button class="btn" id="b-detect">Detect</button>
+      </div>
+      <div class="form-grid">
+        <label>Company name <input id="b-company"></label>
+        <label>Hiring system
+          <select id="b-ats"><option>greenhouse</option><option>lever</option><option>ashby</option><option>workday</option></select>
+        </label>
+        <label class="wide">Board id <input id="b-board" placeholder="e.g. cloudsek"></label>
+      </div>
+      <p class="muted small">Title patterns decide which sheet a role goes to. Leave a sheet blank to ignore it. Use | for "or".</p>
+      <div class="form-grid" id="b-patterns"></div>
+      <div class="form-row">
+        <button class="btn" id="b-test">Test this board</button>
+        <button class="btn primary" id="b-add">Start watching</button>
+      </div>
+      <div id="b-result"></div>
+    </div>
+  </section>
+
+  <!-- USE CLAUDE -->
+  <section id="view-claude" class="view claude" hidden>
+
+    <!-- poster -->
+    <div class="poster">
+      <div class="poster-copy">
+        <h2 class="poster-title">
+          <span class="ln"><span>Use this</span></span>
+          <span class="ln"><span>desk with</span></span>
+          <span class="ln"><span class="o">Claude</span></span>
+        </h2>
+        <p class="poster-sub">With a Claude Pro plan, Claude does the applying for you, one listing at a time.
+          Without one, every part of this desk still works by hand.</p>
+        <button class="btn primary" id="cl-story">See how a batch runs</button>
+      </div>
+
+      <div class="orbit" aria-label="What Claude uses">
+        <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="41" /></svg>
+        <div class="core">
+          <div class="core-art" aria-hidden="true">
+            <span class="mascot core-mascot" data-kind="laptop"></span>
+            <span class="bits"><i>&gt;_</i><i>{ }</i><i>✳</i><i>01</i></span>
+          </div>
+          <span class="word">Claude</span>
+        </div>
+        <article class="oc" style="--a:-62deg; --r:-3deg; --c:#3B57C4">
+          <span class="ic">&gt;_</span><h3>desk.py</h3><p>Seven short commands. Claude reads a few lines, not whole pages.</p>
+          <footer><span class="dot"></span>Python<span class="badge">7 commands</span></footer>
+        </article>
+        <article class="oc" style="--a:-6deg; --r:3deg; --c:#E7652C">
+          <span class="ic">✳</span><h3>internship-desk</h3><p>The routine Claude follows when you say “next batch”.</p>
+          <footer><span class="dot"></span>Skill<span class="badge live">Installed</span></footer>
+        </article>
+        <article class="oc" style="--a:50deg; --r:-2deg; --c:#1F8A5B">
+          <span class="ic">◎</span><h3>Claude in Chrome</h3><p>Fills forms in your Chrome, then stops before sending.</p>
+          <footer><span class="dot"></span>Extension<span class="badge">Your logins</span></footer>
+        </article>
+        <article class="oc" style="--a:118deg; --r:4deg; --c:#8C8378">
+          <span class="ic">{ }</span><h3>answers.json</h3><p>Answers you've already given. Nothing invented.</p>
+          <footer><span class="dot"></span>Your words<span class="badge">14 saved</span></footer>
+        </article>
+        <article class="oc" style="--a:182deg; --r:-4deg; --c:#C7811A">
+          <span class="ic">↻</span><h3>Auto refresh</h3><p>New listings every 3 hours from 9 AM. No Claude needed.</p>
+          <footer><span class="dot"></span>Windows task<span class="badge">Free</span></footer>
+        </article>
+        <article class="oc" style="--a:240deg; --r:2deg; --c:#7A3E72">
+          <span class="ic">▦</span><h3>Apply tab</h3><p>The same steps by hand, when you have no Claude left.</p>
+          <footer><span class="dot"></span>Dashboard<span class="badge">0 tokens</span></footer>
+        </article>
+      </div>
+
+    </div>
+
+    <!-- the two ways -->
+    <div class="ways">
+      <article class="way pro">
+        <span class="req">Claude Pro required</span>
+        <span class="mascot way-mascot" data-kind="laptop"></span>
+        <h3>With Claude</h3>
+        <p class="lead">You say “next batch”. Claude finds what's left, checks each posting, fills the form in your
+          Chrome and marks the sheet. You approve every send.</p>
+        <ul>
+          <li>A <b>Claude Pro</b> plan or higher, for Claude Code and Claude in Chrome</li>
+          <li>The Claude desktop app, with this skill installed (it is)</li>
+          <li>Start every batch in a <b>new session</b>: a long chat uses up the plan's limit much faster</li>
+        </ul>
+      </article>
+      <article class="way free">
+        <span class="req quiet">Free, no Claude</span>
+        <span class="mascot way-mascot" data-kind="music"></span>
+        <h3>By hand</h3>
+        <p class="lead">The <b>Apply</b> tab walks you through the same queue: the posting's key points, the right resume,
+          your saved answers with Copy buttons, and the same checklist.</p>
+        <ul>
+          <li>Works with no subscription at all</li>
+          <li>Writes to the same sheet, so you can switch halfway through a batch</li>
+          <li>The automatic refresh keeps finding listings either way</li>
+        </ul>
+        <button class="btn primary small" data-goto="apply">Open the Apply tab</button>
+      </article>
+    </div>
+
+    <!-- the two tools, as animated posters -->
+    <section class="tools" aria-label="What makes it cheap">
+
+      <article class="tool" id="tool-desk">
+        <span class="ribbon" aria-hidden="true"></span>
+        <span class="ghostnum" aria-hidden="true">#01</span>
+        <div class="tool-copy">
+          <p class="tool-kick">Tool #1</p>
+          <h3 class="tool-title"><span class="o">#1: desk.py</span><br>Why read the page when a few lines do.</h3>
+          <span class="dash" aria-hidden="true"></span>
+          <p class="tool-note">Claude asks the desk instead of reading the sheet or the whole posting. Same answer, a fraction of the tokens.</p>
+        </div>
+        <div class="tool-art">
+          <div class="scr cmp">
+            <div class="cell slow">
+              <p class="who"><i class="dot grey"></i>Claude reads the sheet <span class="tk">(<b data-count="9867">0</b> tokens)</span></p>
+              <p class="txt" data-type="Row 14: Software Developer Intern, Aweteck Services, Bengaluru, ₹10,000 /month, 3 months, apply by 20 Dec, posted 12 Dec, fit High, matches python, sql, status To apply, notes Found 12 Dec. Row 15: Data Analyst Intern, EvoNexis, Work from home, ₹17,000 - 29,000 /month, apply by 26 Dec, posted 2 weeks ago, fit High, caution mass-posted template, check the company is real. Row 16: ..."></p>
+            </div>
+            <div class="cell fast">
+              <p class="who"><i class="dot"></i>Claude asks desk.py <span class="tk">(<b data-count="407">0</b> tokens)</span></p>
+              <p class="txt mono" data-type="$ desk.py next -n 8&#10;bc6e65 CYB Speedcast | Edge Network Intern&#10;2ec580 CYB GoCommotion | GRC &amp; Compliance&#10;…6 more"></p>
+            </div>
+            <div class="cell slow">
+              <p class="who"><i class="dot grey"></i>Claude reads a posting <span class="tk">(<b data-count="5133">0</b> tokens)</span></p>
+              <p class="txt" data-type="About the internship. Selected intern's day-to-day responsibilities include: 1. Working on data collection and cleaning 2. Building dashboards 3. Coordinating with the team on weekly reports. Skill(s) required: Python, SQL, MS-Excel. Who can apply: only those candidates who are available for the work from home job between 15th Dec'26 and 15th Mar'27, have relevant skills and interests. Perks: certificate, letter of recommendation, flexible work hours. Number of openings: 2. About the company..."></p>
+            </div>
+            <div class="cell fast">
+              <p class="who"><i class="dot"></i>Claude reads the brief <span class="tk">(<b data-count="550">0</b> tokens)</span></p>
+              <p class="txt mono" data-type="$ desk.py brief 2ec580&#10;₹10k/month · 3 months · apply by 20 Dec&#10;Skills: Python, SQL · no fee&#10;Resume: Data Analyst"></p>
+            </div>
+          </div>
+          <div class="repo">
+            <p class="repo-path"><span>automation</span> / <b>desk.py</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></p>
+            <p class="repo-name">desk.py</p>
+            <p class="repo-desc">Seven short commands.<br>Claude reads a few lines, not whole pages.</p>
+            <p class="repo-foot"><span><i class="dot"></i>Python</span><span>7 commands</span><em>~96% fewer tokens to pick</em></p>
+          </div>
+          <p class="scrawl h-top">9,867 tokens <br>vs 407 tokens</p>
+          <svg class="arrow a-top" viewBox="0 0 60 60" aria-hidden="true"><path d="M8 6 C 30 8, 44 22, 44 48"/><path d="M36 40 L44 50 L51 40"/></svg>
+          <p class="scrawl h-bot">Less reading. <br>Same answers.</p>
+          <svg class="arrow a-bot" viewBox="0 0 60 60" aria-hidden="true"><path d="M52 52 C 26 50, 12 36, 12 10"/><path d="M5 18 L12 8 L19 18"/></svg>
+        </div>
+      </article>
+
+      <article class="tool flip" id="tool-refresh">
+        <span class="ribbon" aria-hidden="true"></span>
+        <span class="ghostnum" aria-hidden="true">#02</span>
+        <div class="tool-copy">
+          <p class="tool-kick">Tool #2</p>
+          <h3 class="tool-title"><span class="o">#2: auto refresh</span><br>The listings come to you.</h3>
+          <span class="dash" aria-hidden="true"></span>
+          <p class="tool-note">Every 3 hours from 9 AM it checks four sources, drops what's closed or already applied to, and sorts the rest into three sheets.</p>
+        </div>
+        <div class="tool-art">
+          <div class="scr pipe">
+            <p class="pipe-head">Internshala + Wellfound + Hacker News + boards &nbsp;→&nbsp; sort &nbsp;→&nbsp; sheet &nbsp;→&nbsp; you</p>
+            <div class="film"><div class="film-track" id="film-track"></div></div>
+            <svg class="flow" viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true">
+              <g class="lines"></g>
+            </svg>
+            <div class="sheets">
+              <span><b data-sheet="Software Developer">–</b>Software</span>
+              <span><b data-sheet="Data Analyst">–</b>Data</span>
+              <span><b data-sheet="Cybersecurity">–</b>Cyber</span>
+            </div>
+          </div>
+          <div class="repo">
+            <p class="repo-path"><span>automation</span> / <b>refresh</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></p>
+            <p class="repo-name">Auto refresh</p>
+            <p class="repo-desc">A Windows task. Runs whether Claude is open or not.</p>
+            <p class="repo-foot"><span><i class="dot amber"></i>Windows task</span><span>8 runs a day</span><em>0 tokens</em></p>
+          </div>
+          <p class="scrawl h-top">New listings, <br>sorted while you sleep.</p>
+          <svg class="arrow a-top" viewBox="0 0 60 60" aria-hidden="true"><path d="M52 6 C 30 8, 16 22, 16 48"/><path d="M9 40 L16 50 L23 40"/></svg>
+          <p class="scrawl h-bot">No Claude needed. <br>No tokens spent.</p>
+          <svg class="arrow a-bot" viewBox="0 0 60 60" aria-hidden="true"><path d="M8 52 C 34 50, 48 36, 48 10"/><path d="M41 18 L48 8 L55 18"/></svg>
+        </div>
+      </article>
+    </section>
+
+    <!-- the scroll story (desktop) / timeline (mobile) -->
+    <div class="story" id="cl-story-start" style="--n:7">
+      <div class="stage">
+        <div class="story-text">
+          <p class="kicker">How a batch runs with Claude</p>
+          <div class="stepnum" aria-hidden="true"><b id="cl-n">01</b><span>/07</span></div>
+          <ol class="steps">
+            <li class="st"><h3>You ask</h3><p>Open a new Claude Code session and type “next batch”. Name a sheet if you like: “next batch, cybersecurity”.</p></li>
+            <li class="st"><h3>It reads the list, not the sheet</h3><p>Claude runs <code>desk.py next</code> and gets a few short lines: company, stipend, deadline and fit. No spreadsheet to open.</p></li>
+            <li class="st"><h3>It checks each posting first</h3><p><code>desk.py brief</code> says if a posting is still open, asks for a fee or is PRO-only. Those are skipped before a browser even opens.</p></li>
+            <li class="st"><h3>It fills the form in your Chrome</h3><p>With your saved answers and the right resume for the sheet. Anything personal, like expected stipend, it asks you about.</p></li>
+            <li class="st"><h3>Nothing is sent without you</h3><p>Before each submit, Claude shows you the form and any written answer. You say yes, or skip it.</p></li>
+            <li class="st"><h3>It marks the sheet</h3><p>Once the site confirms, the listing is stamped Applied, with the date and how it was sent.</p></li>
+            <li class="st"><h3>The desk works, you sleep</h3><p>Every three hours, through the night too, the desk checks Internshala, Wellfound, Hacker News and your company boards by itself. In the morning, say “next batch” and Claude starts on what came in.</p></li>
+          </ol>
+          <nav class="rail" aria-label="Steps"></nav>
+        </div>
+
+        <div class="screen" aria-hidden="true">
+          <div class="win">
+            <div class="bar"><i></i><i></i><i></i><span class="wt">Claude Code</span><span class="meter">≈ <b id="cl-tok">10</b> tokens</span></div>
+            <div class="scenes">
+              <!-- 1 chat -->
+              <div class="scene s-chat" data-tok="10" data-title="Claude Code">
+                <div class="sys rv">✳ Skill loaded: internship-desk</div>
+                <div class="msg me rv" style="--d:300"><span class="tp" style="--ch:26;--td:500ms">next batch, cybersecurity</span></div>
+                <div class="msg ai rv" style="--d:1300"><span class="spark">✳</span> On it. Checking what's left in the Cybersecurity sheet…</div>
+                <div class="typing rv" style="--d:1900"><i></i><i></i><i></i></div>
+              </div>
+              <!-- 2 terminal -->
+              <div class="scene s-term" data-tok="407" data-title="Terminal">
+                <div class="cmd"><span class="pr">$</span> <span class="tp" style="--ch:30">python desk.py next -s cyb</span></div>
+                <div class="out rv" style="--d:1000"><b>17cd34</b> High &nbsp; Aweteck Services &nbsp;│ ₹10–25k │ by 29 Dec</div>
+                <div class="out rv" style="--d:1150"><b>2ec580</b> Medium GoCommotion &nbsp; &nbsp; &nbsp;│ ₹20–25k │ by 9 Jan</div>
+                <div class="out rv" style="--d:1300"><b>bc6e65</b> Medium Speedcast &nbsp; &nbsp; &nbsp; &nbsp;│ not stated</div>
+                <div class="out rv" style="--d:1450"><b>0d3af0</b> Medium MANI &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; │ check post</div>
+                <div class="out dim rv" style="--d:1700">(4 of 4 shown)</div>
+              </div>
+              <!-- 3 brief -->
+              <div class="scene s-brief" data-tok="550" data-title="desk.py brief">
+                <div class="bcard skipped rv" style="--d:200">
+                  <h4>An older listing</h4><p>Applications are closed.</p><span class="xstamp">Skipped</span>
+                </div>
+                <div class="bcard main rv" style="--d:500">
+                  <h4>GoCommotion</h4><p class="m">Cyber Security GRC &amp; Compliance, ₹20,000–25,000 /month</p>
+                  <ul><li class="ok rv" style="--d:900">Still open</li><li class="ok rv" style="--d:1050">No fee</li><li class="ok rv" style="--d:1200">Not PRO-only</li></ul>
+                  <div class="pills rv" style="--d:1450"><span class="have">Cybersecurity</span><span class="have">VAPT</span><span class="miss">Report Writing</span></div>
+                </div>
+              </div>
+              <!-- 4 form -->
+              <div class="scene s-form" data-tok="3500" data-title="Chrome">
+                <div class="url rv">internshala.com/internship/…/gocommotion</div>
+                <div class="field rv" style="--d:300"><label>Your availability</label><div class="in"><span class="tp" style="--ch:38;--dur:1300ms;--td:500ms">Yes, I am available to join immediately.</span></div></div>
+                <div class="field rv" style="--d:900"><label>Resume</label><div class="in file"><span class="chipf rv" style="--d:1800">Cybersecurity resume.pdf ✓</span></div></div>
+                <div class="field ask rv" style="--d:1400"><label>Expected stipend</label><div class="in"></div><span class="askme rv" style="--d:2300">✳ Asking you this one</span></div>
+              </div>
+              <!-- 5 approve -->
+              <div class="scene s-ok" data-tok="145" data-title="Claude Code">
+                <div class="dlg rv">
+                  <p class="q">Ready to send your application to <b>GoCommotion</b>?</p>
+                  <dl><dt>Resume</dt><dd>Cybersecurity</dd><dt>Answers</dt><dd>3 saved, 1 from you</dd><dt>Opt-ins</dt><dd>Job alerts unticked</dd></dl>
+                  <div class="acts"><span class="b yes">Yes, send</span><span class="b">Skip this one</span></div>
+                </div>
+                <span class="cursor rv" style="--d:900"></span>
+              </div>
+              <!-- 6 sheet -->
+              <div class="scene s-sheet" data-tok="42" data-title="Internships.xlsx">
+                <div class="tbl">
+                  <div class="tr h"><span>Company</span><span>Stipend</span><span>Status</span></div>
+                  <div class="tr rv" style="--d:100"><span>Qubixo</span><span>₹12–24k</span><span class="done">Applied</span></div>
+                  <div class="tr rv" style="--d:200"><span>Kidsneuron</span><span>₹10–19k</span><span class="done">Applied</span></div>
+                  <div class="tr hot rv" style="--d:300"><span>GoCommotion</span><span>₹20–25k</span><span><i class="newstamp">Applied 15 Dec</i></span></div>
+                  <div class="tr rv" style="--d:400"><span>Aweteck Services</span><span>₹10–25k</span><span class="todo">To apply</span></div>
+                </div>
+                <p class="tally rv" style="--d:1100"><b data-live="applied">36</b> → <b class="o" data-live="applied1">37</b> applied</p>
+              </div>
+              <!-- 7 rest -->
+              <div class="scene s-rest" data-tok="0" data-title="While you sleep">
+                <span class="mascot rest-mascot rv" data-kind="sleep"></span>
+                <div class="clock rv" style="--d:300"><i class="hand"></i></div>
+                <div class="times rv" style="--d:500"><span>21:00</span><span>00:00</span><span>03:00</span><span>06:00</span><span>09:00</span></div>
+                <div class="toastx rv" style="--d:1400">Good morning. New listings were added to your sheets overnight.</div>
+              </div>
+            </div>
+          </div>
+          <span class="mascot worker" data-kind="laptop"></span>
+          <div class="prog"><i></i></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- out of tokens -->
+    <div class="handoff">
+      <h2 class="display">Out of Claude<br><em>for today?</em></h2>
+      <p>Pro comes with a usage limit. When it runs out halfway through a batch, the Apply tab picks up the same queue,
+        and the sheet already knows which ones Claude finished.</p>
+      <button class="btn primary" data-goto="apply">Carry on by hand</button>
+    </div>
+
+    <!-- setup + never -->
+    <div class="setup">
+      <div>
+        <h3 class="sec">Set it up once</h3>
+        <ol class="howto">
+          <li><b>Get Claude Pro</b> (or a higher plan) from your account settings on claude.ai.</li>
+          <li><b>Open the Claude desktop app</b> and go to the Code tab. The internship-desk skill is already installed.</li>
+          <li><b>Connect Claude in Chrome</b> and stay signed in to Internshala in that Chrome, so Claude uses your logins.</li>
+          <li><b>Start a new session</b> for every batch and type:
+            <span class="say"><code id="cl-say">next batch</code><button class="btn small" id="cl-copy">Copy</button></span></li>
+        </ol>
+      </div>
+      <div class="never">
+        <h3 class="sec">What Claude never does</h3>
+        <ul>
+          <li>Send an application you haven't approved</li>
+          <li>Pay a fee or buy Internshala PRO</li>
+          <li>Type your passwords or one-time codes</li>
+          <li>Create accounts for you</li>
+          <li>Solve CAPTCHAs</li>
+          <li>Claim experience you don't have</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view" hidden>
+    <div class="sec-head"><h2 class="display">How the desk<br><em>runs</em></h2></div>
+    <div class="panel">
+      <h3>Automatic refresh</h3>
+      <div id="sched"></div>
+    </div>
+    <div class="panel">
+      <h3>LinkedIn</h3>
+      <div id="li-status"></div>
+    </div>
+    <div class="panel">
+      <h3>Search settings</h3>
+      <div class="form-grid">
+        <label>Minimum stipend (₹ per month) <input id="s-min" type="number" min="0" step="1000"></label>
+        <label class="check"><input type="checkbox" id="s-remove"> Remove closed listings I haven't applied to</label>
+        <label class="wide">Flagged companies, one per line <textarea id="s-caution" rows="6"></textarea></label>
+      </div>
+      <div class="form-row"><button class="btn primary" id="s-save">Save settings</button></div>
+    </div>
+    <div class="panel">
+      <h3>Files</h3>
+      <div class="form-row" id="files"></div>
+    </div>
+  </section>
+</main>
+
+<aside id="drawer" class="drawer" hidden aria-labelledby="d-title">
+  <button class="close" id="d-close" aria-label="Close">×</button>
+  <div id="d-body"></div>
+</aside>
+<div id="scrim" class="scrim" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="/ui/app.js"></script>
+<script src="/ui/mascot.js"></script>
+<script src="/ui/claude.js"></script>
+<script src="/ui/tools.js"></script>
+</body>
+</html>

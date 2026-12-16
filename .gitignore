@@ -1,0 +1,30 @@
+# Personal data: each person keeps their own copies (the *.example.* files are the templates)
+config.json
+answers.json
+secrets.env
+*.env
+!secrets.example.env
+Internships.xlsx
+*.xlsx
+~$*.xlsx
+resumes/
+reports/
+logs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Rendered videos and review frames (rebuild them with render.py)
+*.mp4
+promo/frames/
+launch/frames/
+
+# Local editor / Claude settings
+.claude/settings.local.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

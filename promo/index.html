@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internship desk, the promo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@500;600&display=block" rel="stylesheet">
+<link rel="stylesheet" href="promo.css">
+</head>
+<body>
+<div id="frame">
+<div id="stage">
+  <div id="bg"></div>
+
+  <!-- flat shapes behind the phone (listings scene) -->
+  <svg class="a shape" id="sh-circle" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#F6E36B"/></svg>
+  <svg class="a shape" id="sh-half" viewBox="0 0 100 50"><path d="M0 50 A50 50 0 0 1 100 50Z" fill="#2F4BFF"/></svg>
+  <svg class="a shape" id="sh-star" viewBox="0 0 100 100"><path d="M50 0 L61 35 L97 35 L68 57 L79 92 L50 70 L21 92 L32 57 L3 35 L39 35Z" fill="#FBF7F0"/></svg>
+  <svg class="a shape" id="sh-squig" viewBox="0 0 220 80"><path d="M10 60 Q37 5 64 40 T118 40 T172 40 T210 20" fill="none" stroke="#0B0A09" stroke-width="16" stroke-linecap="round"/></svg>
+  <svg class="a shape" id="sh-ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#FBF7F0" stroke-width="14"/></svg>
+
+  <!-- intro -->
+  <div class="a" id="intro"></div>
+
+  <!-- headlines -->
+  <h1 class="a head" id="h-find"><span class="ln"><span>Finds the</span></span><span class="ln"><span>listings</span></span></h1>
+  <h1 class="a head" id="h-fill"><span class="ln"><span>Fills the</span></span><span class="ln"><span>forms</span></span></h1>
+  <h1 class="a head" id="h-sleep"><span class="ln"><span>Works while</span></span><span class="ln"><span>you sleep</span></span></h1>
+
+  <!-- moon for the night scene -->
+  <svg class="a" id="moon" viewBox="0 0 100 100"><defs><mask id="cres"><rect width="100" height="100" fill="#fff"/><circle cx="68" cy="34" r="42" fill="#000"/></mask></defs><circle cx="50" cy="50" r="46" fill="#F6E36B" mask="url(#cres)"/></svg>
+
+  <!-- the three sheets -->
+  <div class="a sheet" id="sheet-0"><div class="band" style="background:#F0702F"><span>Software</span></div><i></i><i></i><i class="s"></i><i></i><i class="s"></i></div>
+  <div class="a sheet" id="sheet-1"><div class="band" style="background:#F6E36B"><span>Data</span></div><i></i><i class="s"></i><i></i><i></i><i class="s"></i></div>
+  <div class="a sheet" id="sheet-2"><div class="band" style="background:#6CC08C"><span>Cyber</span></div><i class="s"></i><i></i><i></i><i class="s"></i><i></i></div>
+
+  <!-- the sleeping mascot, sits on the phone -->
+  <div class="a" id="mascot"></div>
+
+  <!-- phone -->
+  <div class="a" id="phone">
+    <div class="screen">
+      <div class="island"></div>
+      <div class="sb"><span>9:41</span><span class="sbr"><i class="bars"><b></b><b></b><b></b><b></b></i><i class="batt"></i></span></div>
+
+      <div class="scr" id="scr-list">
+        <h2 class="ttl">Listings</h2>
+        <div class="tabs"><span class="tab on">Software</span><span class="tab">Data</span><span class="tab">Cyber</span></div>
+        <div class="row"><span class="logo" style="background:#F0702F">V</span><div><b>Voicedots Infotech</b><small>Full stack, ₹15k to 18k</small></div><span class="fit">High fit</span></div>
+        <div class="row"><span class="logo" style="background:#6CC08C">M</span><div><b>Manipal Hospitals</b><small>Data analytics, Bengaluru</small></div><span class="fit">High fit</span></div>
+        <div class="row"><span class="logo" style="background:#F6E36B">C</span><div><b>Credex</b><small>Web development, remote</small></div><span class="fit">High fit</span></div>
+        <div class="row"><span class="logo" style="background:#2F4BFF;color:#FBF7F0">Z</span><div><b>Zynga</b><small>Mathematician intern</small></div><span class="fit">Good fit</span></div>
+        <div class="row"><span class="logo" style="background:#FBF7F0">T</span><div><b>Thales</b><small>Software intern</small></div><span class="fit">Good fit</span></div>
+        <div class="row"><span class="logo" style="background:#F7905C">C</span><div><b>CAST</b><small>Full stack intern</small></div><span class="fit">Good fit</span></div>
+      </div>
+
+      <div class="scr" id="scr-apply">
+        <h2 class="ttl">Apply</h2>
+        <div class="job"><span class="logo big" style="background:#F0702F">V</span><div><b>Voicedots Infotech</b><small>Full stack development</small></div></div>
+        <ul class="checks">
+          <li><i class="ck"></i><div><b>Resume</b><small>Software_Developer.pdf</small></div></li>
+          <li><i class="ck"></i><div><b>Availability</b><small>Can join immediately</small></div></li>
+          <li><i class="ck"></i><div><b>Questions</b><small>Answered from your resume</small></div></li>
+          <li><i class="ck"></i><div><b>Follow company</b><small>Unticked</small></div></li>
+        </ul>
+        <div class="btn" id="btn-apply">Submit application</div>
+      </div>
+
+      <div class="scr" id="scr-src">
+        <h2 class="ttl">Sources</h2>
+        <div class="srow"><span class="logo" style="background:#2FA4E7;color:#fff">In</span><div><b>Internshala</b><small>Every three hours</small></div><i class="ck"></i></div>
+        <div class="srow"><span class="logo" style="background:#0A66C2;color:#fff">in</span><div><b>LinkedIn</b><small>Alert emails and your Chrome</small></div><i class="ck"></i></div>
+        <div class="srow"><span class="logo" style="background:#6CC08C">G</span><div><b>Greenhouse</b><small>Company boards</small></div><i class="ck"></i></div>
+        <div class="srow"><span class="logo" style="background:#F6E36B">L</span><div><b>Lever</b><small>Company boards</small></div><i class="ck"></i></div>
+        <div class="srow"><span class="logo" style="background:#FBF7F0">A</span><div><b>Ashby</b><small>Company boards</small></div><i class="ck"></i></div>
+        <div class="srow"><span class="logo" style="background:#F0702F">Y</span><div><b>Hacker News</b><small>Who is hiring</small></div><i class="ck"></i></div>
+      </div>
+
+      <div class="scr" id="scr-form">
+        <h2 class="ttl">Application</h2>
+        <div class="f"><small>Name</small><span>Jitvan Chadha</span></div>
+        <div class="f"><small>Resume</small><span id="resumeVal"><em class="ph">Attach a file</em></span></div>
+        <div class="f tall"><small>Why this role?</small><span id="typeVal"></span></div>
+        <div class="btn" id="btn-form">Submit</div>
+      </div>
+
+      <div class="scr" id="scr-night">
+        <h2 class="ttl">Tonight</h2>
+        <p class="lede">The desk checks every source, every three hours.</p>
+        <div class="nrow"><b>21:00</b><span>All sources checked</span><i class="ck"></i></div>
+        <div class="nrow"><b>00:00</b><span>All sources checked</span><i class="ck"></i></div>
+        <div class="nrow"><b>03:00</b><span>All sources checked</span><i class="ck"></i></div>
+        <div class="nrow"><b>06:00</b><span>All sources checked</span><i class="ck"></i></div>
+        <div class="nrow next"><b>09:00</b><span>Next run</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- floating cards -->
+  <div class="a card toast" id="c-toast"><span class="bell"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zm-2 15a2 2 0 0 0 4 0" fill="#0B0A09"/></svg></span><div><b>Refresh done</b><small>New listings were added to your sheets</small></div></div>
+
+  <div class="a card count" id="c-count"><small>Applications sent</small><b id="countNum">0</b><span>One at a time, each one confirmed on the site</span></div>
+
+  <div class="a card pdf" id="c-pdf"><span class="pdfic">PDF</span><div><b>Software_Developer.pdf</b><small>Tailored resume, 267 KB</small></div></div>
+
+  <div class="a card ok" id="c-ok"><span class="okic"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#0B0A09" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Application submitted</b></div>
+
+  <div class="a card tok" id="c-tok"><code>$ desk.py brief</code><b>550 tokens</b><small>instead of 5,133 for the raw posting</small></div>
+
+  <div class="a card toast morning" id="c-morning"><span class="bell sun"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#0B0A09"/><g stroke="#0B0A09" stroke-width="2.4" stroke-linecap="round"><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></g></svg></span><div><b>Good morning.</b><small>New listings were added to your sheets overnight.</small></div></div>
+
+  <!-- source chips are made in promo.js -->
+  <div id="chips"></div>
+  <!-- sparkles are made in promo.js -->
+  <div id="sparks"></div>
+
+  <!-- transitions -->
+  <div class="a" id="wipe"></div>
+  <div class="a" id="panel"></div>
+
+  <!-- end card -->
+  <div class="a" id="logo">
+    <i class="t t0"></i><i class="t t1"></i><i class="t t2"></i>
+  </div>
+  <div class="a" id="wordmark"></div>
+  <p class="a" id="tag">Finds internships, fills the forms, and keeps going overnight.</p>
+  <p class="a" id="credit"><span>Built with Python and Claude</span><span>by Jitvan Chadha</span></p>
+</div>
+</div>
+<div id="hud"><button id="play" type="button">Pause</button><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Scrub the timeline"><output id="tc">0.00s</output></div>
+<script src="promo.js"></script>
+</body>
+</html>

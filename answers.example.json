@@ -1,0 +1,95 @@
+{
+  "_help": "Answers you have already given. Both Claude (desk.py answers) and the dashboard's Apply mode read this file. Copy it to answers.json (done automatically on first run) and edit it when an answer changes.",
+  "answers": [
+    {
+      "key": "availability",
+      "label": "Availability / when can you join",
+      "answer": "Yes, I am available to join immediately."
+    },
+    {
+      "key": "fulltime_ok",
+      "label": "Can you do a full-time internship",
+      "answer": "Yes."
+    },
+    {
+      "key": "laptop",
+      "label": "Do you have a laptop and internet",
+      "answer": "Yes, with a stable internet connection."
+    },
+    {
+      "key": "excel",
+      "label": "MS Excel rating",
+      "answer": "3/5"
+    },
+    {
+      "key": "open_fulltime",
+      "label": "Open to a full-time role afterwards",
+      "answer": "Yes"
+    },
+    {
+      "key": "internships",
+      "label": "Previous internships",
+      "answer": "Your previous internships, with dates."
+    },
+    {
+      "key": "education",
+      "label": "Education",
+      "answer": "Your degree, college, city and graduation year."
+    },
+    {
+      "key": "ctc",
+      "label": "Current CTC",
+      "answer": "0 (student)"
+    },
+    {
+      "key": "location",
+      "label": "Current location",
+      "answer": "Your city"
+    },
+    {
+      "key": "notice",
+      "label": "Notice period",
+      "answer": "Can join immediately"
+    },
+    {
+      "key": "email",
+      "label": "Email",
+      "answer": "you@example.com"
+    },
+    {
+      "key": "phone",
+      "label": "Phone",
+      "answer": "+00 0000000000"
+    },
+    {
+      "key": "linkedin",
+      "label": "LinkedIn",
+      "answer": "linkedin.com/in/your-profile"
+    },
+    {
+      "key": "github",
+      "label": "GitHub",
+      "answer": "github.com/your-username"
+    }
+  ],
+  "facts": [
+    "Things Claude should know you don't have, so it never claims them, e.g. 'Does not know Golang.'"
+  ],
+  "always_ask": [
+    "Expected CTC / stipend expectation",
+    "NDAs or agreements",
+    "Relocation, office days or exclusivity rules",
+    "Creating an account (Workday, Cutshort...)",
+    "New self-ratings, age, home address",
+    "Any written answer (cover letter, why should we hire you): draft from the real resume only, show it first"
+  ],
+  "checklist": [
+    "Still open? (no 'Applications are closed')",
+    "No fee, deposit or training charges",
+    "Not 'Apply with PRO' only",
+    "Location, start date and duration work for you",
+    "Use the resume for this sheet",
+    "Untick job alerts and 'follow company'",
+    "After sending: confirm it shows as applied on the site, then mark it Applied here"
+  ]
+}

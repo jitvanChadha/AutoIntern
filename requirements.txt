@@ -1,0 +1,4 @@
+openpyxl>=3.1
+# Only needed to re-render the promo and launch videos (promo/, launch/):
+# playwright>=1.40   (uses your installed Chrome; no browser download needed)
+# pillow>=10         (launch/capture.py review grids)

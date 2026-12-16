@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internship desk, launch video</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&display=block" rel="stylesheet">
+<link rel="stylesheet" href="launch.css">
+</head>
+<body>
+<div id="frame"><div id="stage">
+  <div id="grid"></div>
+  <div class="a" id="amb"></div>
+  <div class="a shp" id="shp-a"></div>
+  <div class="a shp" id="shp-b"></div>
+
+  <!-- night -->
+  <div id="stars"></div>
+  <svg class="a" id="moon" viewBox="0 0 200 200"><circle cx="100" cy="100" r="100" fill="#F3EFA2"/><circle cx="64" cy="70" r="20" fill="#E2DC8A"/><circle cx="128" cy="120" r="28" fill="#E2DC8A"/><circle cx="72" cy="140" r="11" fill="#E2DC8A"/><circle cx="140" cy="58" r="9" fill="#E2DC8A"/></svg>
+  <svg class="a" id="trail"><path id="trailPath" fill="none" stroke="#F0702F" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 16"/></svg>
+  <svg class="a" id="plane" viewBox="0 0 64 64"><path d="M4 30 L60 6 L44 58 L30 38 Z" fill="#F2EDE6"/><path d="M30 38 L60 6 L24 34 Z" fill="#C9C1B6"/><path d="M30 38 L34 52 L40 44 Z" fill="#A8A097"/></svg>
+
+  <!-- the sentence -->
+  <div id="frags">
+    <h1 class="a frag" data-f="0"><span class="ln"><span>Every</span></span><span class="ln"><span>internship</span></span></h1>
+    <h1 class="a frag" data-f="1"><span class="ln"><span>found,</span></span></h1>
+    <h1 class="a frag" data-f="2"><span class="ln"><span>filled,</span></span></h1>
+    <h1 class="a frag" data-f="3"><span class="ln"><span>and sent</span></span></h1>
+    <h1 class="a frag serif" data-f="4"><span class="ln"><span>while you</span></span><span class="ln"><span>sleep.</span></span></h1>
+  </div>
+  <p class="a cap" id="cap-src">Checked every three hours, day and night.</p>
+
+  <!-- orbiting sources -->
+  <svg class="a" id="ring"></svg>
+  <div id="chips"></div>
+
+  <!-- the one object that keeps changing shape -->
+  <div class="a panel" id="morph">
+    <div class="m m-logo"><i class="t t0"></i><i class="t t1"></i><i class="t t2"></i></div>
+    <div class="m m-pill"><span>Find new listings</span></div>
+    <div class="m m-win">
+      <div class="chrome"><i></i><i></i><i></i><span>Internship desk</span></div>
+      <div class="view">
+        <img id="shot-listings" src="assets/listings.png" alt="">
+        <img id="shot-sheets" src="assets/sheets.png" alt="">
+        <img id="shot-card" src="assets/apply_card.png" alt="">
+      </div>
+    </div>
+    <div class="m m-prompt">
+      <div class="who"><span class="cl" id="clMascot"></span><b>Claude</b><small>internship-desk skill</small></div>
+      <div class="input"><span id="typed"></span><i class="caret" id="caret"></i></div>
+      <div class="out" id="out">
+        <p class="o0">Reading the queue with desk.py</p>
+        <p class="o1 mono"><b>f0a6da</b> SWE  Voicedots Infotech, full stack</p>
+        <p class="o2 mono"><b>254566</b> DA   Manipal Hospitals, data analytics</p>
+        <p class="o3 mono"><b>fb0d62</b> SWE  Credex, web development</p>
+        <p class="o4">Opening the first one in Chrome, with the Software Developer resume.</p>
+      </div>
+    </div>
+    <div class="m m-desk">
+      <div class="dlogo"><i class="t t0"></i><i class="t t1"></i><i class="t t2"></i></div>
+      <b class="dname">Internships.xlsx</b>
+      <div class="srow"><i style="background:#F0702F"></i>Software Developer<span>35 applied</span></div>
+      <div class="srow"><i style="background:#F3EFA2"></i>Data Analyst<span>14 applied</span></div>
+      <div class="srow"><i style="background:#6CC08C"></i>Cybersecurity<span>11 applied</span></div>
+    </div>
+  </div>
+
+  <div class="a" id="logoLabel">Internship desk<i>.</i></div>
+
+  <!-- token chip next to the prompt -->
+  <div class="a panel tok" id="tok"><small>Claude reads a brief</small><b>550 tokens</b><span>instead of 5,133 for the raw posting</span></div>
+
+  <!-- checklist (real screen) with ticks drawn over its boxes -->
+  <div class="a panel" id="checks"><img src="assets/apply_checks.png" alt=""><div id="ticks"></div></div>
+  <div class="a" id="stamp"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#0B0A09" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Applied</div>
+  <div class="a panel toast" id="toast"><i class="dot"></i><div><b>Marked applied</b><small>Written to Internships.xlsx</small></div></div>
+
+  <!-- counter -->
+  <div class="a" id="count"><b id="countNum">0</b><span>applications sent</span><small>Internships.xlsx, 16 Dec 2026</small></div>
+
+  <!-- end card -->
+  <div class="a" id="pulse"></div>
+  <div class="a" id="mascot"></div>
+  <div class="a" id="word">Internship desk<i>.</i></div>
+  <p class="a" id="by">Built with Python and Claude, by Jitvan Chadha</p>
+  <div class="a" id="cta">See more at portfoliobyjitvan.vercel.app</div>
+
+  <svg class="a" id="cursor" viewBox="0 0 28 34"><path d="M3 2 L3 27 L9.5 21 L14 31 L18.5 29 L14 19.5 L23 19.5 Z" fill="#F2EDE6" stroke="#0B0A09" stroke-width="2.2" stroke-linejoin="round"/></svg>
+  <div class="a" id="ripple"></div>
+</div></div>
+<div id="hud"><button id="play" type="button">Pause</button><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Scrub the timeline"><output id="tc">0.00s</output></div>
+<script src="launch.js"></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+{
+  "sheet": "Internships.xlsx",
+  "fetch_tool": "../ai-job-search/tools/fetch_page.py",
+  "reports_dir": "reports",
+  "delay_seconds": [
+    2,
+    5
+  ],
+  "min_stipend_per_month": 10000,
+  "locations": [
+    "bangalore",
+    "bengaluru",
+    "work from home",
+    "remote"
+  ],
+  "remove_closed_unapplied": true,
+  "resumes": {
+    "Software Developer": "resumes/Software_Developer.pdf",
+    "Data Analyst": "resumes/Data_Analyst.pdf",
+    "Cybersecurity": "resumes/Cybersecurity.pdf"
+  },
+  "roles": {
+    "Software Developer": {
+      "internshala": [
+        "software-development-internship-in-bangalore",
+        "work-from-home-software-development-internships",
+        "web-development-internship-in-bangalore",
+        "full-stack-development-internship-in-bangalore",
+        "work-from-home-full-stack-development-internships"
+      ],
+      "wellfound": [
+        "role/r/software-engineer"
+      ],
+      "relevant": "software|developer|full.?stack|front.?end|back.?end|web dev|sde|engineer|react|node|python dev|devops|ai intern|artificial intelligence",
+      "skills": [
+        "python",
+        "javascript",
+        "react",
+        "node",
+        "sql",
+        "postgresql",
+        "fastapi",
+        "git",
+        "java",
+        "html",
+        "css",
+        "rest",
+        "vercel",
+        "aws",
+        "docker",
+        "linux",
+        "typescript"
+      ],
+      "title_rule": "software|developer|develop|full.?stack|front.?end|back.?end|\\bweb\\b|\\bsde\\b|engineer|react|node|python|java|devops|\\bai\\b|artificial intelligence|\\bqa\\b|quality|test|mobile|\\bapp\\b|cloud"
+    },
+    "Data Analyst": {
+      "internshala": [
+        "data-analytics-internship-in-bangalore",
+        "work-from-home-data-analytics-internships",
+        "data-science-internship-in-bangalore",
+        "work-from-home-data-science-internships"
+      ],
+      "wellfound": [
+        "role/r/data-analyst"
+      ],
+      "relevant": "data|analyt|analyst|statistic|insight|business intelligence|pricing|research",
+      "skills": [
+        "python",
+        "sql",
+        "excel",
+        "statistics",
+        "data analytics",
+        "pandas",
+        "r programming",
+        "power bi",
+        "tableau",
+        "data science",
+        "machine learning"
+      ],
+      "exclude": "full.?stack|web dev|front.?end|back.?end",
+      "title_rule": "(?<!quality )analy|data scien|statistic|business intelligence|power bi|tableau|machine learning|\\bml\\b|insight|research"
+    },
+    "Cybersecurity": {
+      "internshala": [
+        "cyber-security-internship",
+        "cyber-security-internship-in-bangalore",
+        "work-from-home-cyber-security-internships",
+        "network-security-internship"
+      ],
+      "wellfound": [
+        "role/r/security-engineer"
+      ],
+      "relevant": "secur|cyber|soc\\b|vapt|penetration|pentest|threat|forensic|grc|siem|incident|malware|devsecops",
+      "skills": [
+        "linux",
+        "networking",
+        "computer networking",
+        "python",
+        "cybersecurity",
+        "network security",
+        "wireshark",
+        "ethical hacking",
+        "vapt",
+        "web application security",
+        "siem"
+      ],
+      "title_rule": "secur|cyber|\\bsoc\\b|vapt|penetration|pentest|threat|forensic|\\bgrc\\b|siem|incident|malware|devsecops|network"
+    }
+  },
+  "caution_companies": [
+    "codeatrix",
+    "evolvra",
+    "diffzene",
+    "evonexis",
+    "qubixo",
+    "kidsneuron",
+    "nexaora",
+    "infinexa"
+  ],
+  "caution_text": "Mass-posted template: this company posts near-identical listings (same skill list) across many unrelated roles. Check the company is real and never pay a fee.",
+  "company_boards": [
+    {
+      "company": "CloudSEK",
+      "ats": "greenhouse",
+      "board": "cloudsek",
+      "roles": {
+        "Software Developer": "sde|engineer|developer",
+        "Cybersecurity": "secur|threat|offensive|consultant"
+      }
+    }
+  ],
+  "_company_boards_help": "Add a company with: python ats.py detect <careers page url>. ats is greenhouse, lever, ashby or workday; roles maps a sheet to a title regex.",
+  "classify_order": [
+    "Cybersecurity",
+    "Data Analyst",
+    "Software Developer"
+  ],
+  "_classify_help": "Each new listing goes to the first sheet in classify_order whose title_rule matches its title."
+}

@@ -1,0 +1,190 @@
+# AutoIntern
+
+**An internship desk that finds listings while you sleep and keeps every application in one spreadsheet.**
+
+AutoIntern searches Internshala, Wellfound, Hacker News and company career boards (Greenhouse, Lever, Ashby) every
+three hours, files each paid internship into one of three sheets (Software Developer, Data Analyst, Cybersecurity),
+and gives you a local dashboard and a Claude Code routine for applying, one listing at a time, with the right resume.
+**Nothing here ever submits an application on its own.**
+
+![The Listings page of the dashboard](launch/assets/listings.png)
+
+I built it for my own internship search and used it to send 60 applications in December 2026.
+
+## Quick start
+
+Requirements: Windows 10 or 11 (the scheduler and launcher use Task Scheduler and a `.bat` file), Python 3.11 or newer
+on your PATH, and curl (built into Windows).
+
+```powershell
+git clone https://github.com/jitvanChadha/AutoIntern.git
+git clone https://github.com/ai-job-search-dev/ai-job-search.git   # the polite page fetcher, cloned next to AutoIntern
+cd AutoIntern
+pip install -r requirements.txt
+python desk.py status
+```
+
+The first run copies `config.example.json` to `config.json` and `answers.example.json` to `answers.json`, and creates
+an empty `Internships.xlsx` with the three sheets. Then:
+
+1. Put your resumes in `resumes/` (or point `resumes` in `config.json` at them).
+2. Fill in your own answers in `answers.json`.
+3. Adjust roles, search pages, minimum stipend and locations in `config.json` (the example searches Bengaluru and remote).
+4. Double-click **`Open internship desk.bat`** to open the dashboard, or run `python refresh.py` to search now.
+
+Your `config.json`, `answers.json`, `secrets.env`, spreadsheet, resumes, reports and logs are git-ignored, so they
+never leave your computer.
+
+## Two ways to use it
+
+| | With Claude | By yourself (manual mode) |
+|---|---|---|
+| Start | Open Claude Code in this folder and say "next batch" (skill: `next-batch`) | Double-click `Open internship desk.bat`, then **Apply** |
+| What's left | `python desk.py next` | Apply tab queue, or Listings |
+| Posting essentials | `python desk.py brief <id>` | "Show key points" |
+| Form answers | `python desk.py answers` | "Your saved answers" with Copy buttons |
+| Record it | `python desk.py mark <id> applied` | "I applied" / "Skip it" |
+
+Both use the same sheet, the same answers (`answers.json`) and the same checklist, so you can switch at any point,
+for example when Claude's usage runs out mid-batch.
+
+`desk.py` exists to save tokens. Every command prints a few short lines, so Claude doesn't need to open the sheet,
+read whole job pages or take screenshots to know what to do. Run `python desk.py -h` for the list.
+
+## What's in here
+
+| File | What it does |
+|---|---|
+| `refresh.py` | Finds new paid internships, re-checks the ones you haven't applied to, updates the sheet, writes a report |
+| `desk.py` | The command tool (status, next, brief, mark, add, answers, refresh, report) |
+| `sheet_ops.py` | The only code that edits the sheet: locking, short ids, keeping your edits during a refresh |
+| `brief.py` | Reads a posting's essentials (Internshala, Greenhouse, Hacker News) |
+| `answers.json` | Your saved form answers, the things to always decide yourself, and the checklist (template: `answers.example.json`) |
+| `mark.py` | Old name; forwards to desk.py |
+| `common.py` | Shared code: polite fetching, site parsers, safe sheet editing |
+| `server.py`, `ui/` | The dashboard (`Open internship desk.bat` starts it) |
+| `linkedin_mail.py` | LinkedIn postings from LinkedIn's job alert emails (read-only Gmail access) |
+| `hn.py` | Internships from Hacker News (Who is hiring? thread, YC job posts) |
+| `ats.py` | Reads company career boards (Greenhouse, Lever, Ashby, Workday) and detects which one a careers page uses |
+| `config.json` | Your settings: roles, search pages, minimum stipend, locations, resumes, flagged companies (template: `config.example.json`) |
+| `.claude/skills/next-batch/SKILL.md` | Claude's routine (copy the folder to `~/.claude/skills/` to use it from any folder) |
+| `scheduled_run.pyw` / `install_task.ps1` | Run it every 3 hours from 9 AM through Windows Task Scheduler, with no window |
+| `reports/` | One report per day: new listings, closed ones, deadlines in the next 5 days |
+| `logs/refresh.log` | Output of the scheduled runs |
+| `token-analysis.md` | Why `desk.py` exists: how many tokens each way of applying costs Claude |
+| `promo/`, `launch/` | The two promo videos, built in HTML, CSS and JS (see below) |
+
+## The dashboard
+
+Double-click **`Open internship desk.bat`**. Your browser opens http://127.0.0.1:8765 and stays connected to the
+same sheet, reports and settings as everything else. Close the black window to stop it.
+
+- **Listings**: your three sheets with what's left, newest posting first (or best fit, closing soonest, stipend). Open a posting, then mark it
+  Applied or Skip. Click a row for details, the right resume, status (Interview, Offer, Rejected...) and notes.
+- **Refresh**: run the search now, for one sheet or all three, or as a preview that doesn't touch the sheet.
+- **Reports**: every refresh's report by day.
+- **Company boards**: paste a careers link, detect its hiring system, test it, and start watching it.
+- **Settings**: minimum stipend, flagged companies, and how often the refresh runs (or turn it off).
+
+It only answers your own browser on this computer. If `Internships.xlsx` is open in Excel, changes can't be saved:
+close Excel and click again.
+
+## A. Automatic refresh (every 3 hours)
+
+What each run does:
+1. Searches Internshala category pages, Wellfound, the company career boards under `company_boards`, and Hacker News
+   (the monthly "Who is hiring?" thread and YC startups' job posts, kept only if open to India or worldwide remote).
+   Every new listing is filed under Cybersecurity, Data Analyst or Software Developer by its title (`title_rule` in
+   `config.json`), whichever search found it, and never goes into two sheets.
+2. Keeps only listings that are paid at least Rs 10,000/month, in Bangalore or remote, and relevant to the role.
+   Sales, marketing and HR roles are dropped.
+3. Opens each new Internshala posting: drops closed and PRO-only ones, flags any mention of a fee.
+4. Re-checks every row you haven't applied to (first run of the day only, to keep the number of page loads low). Closed rows are removed (set `remove_closed_unapplied` to `false`
+   in `config.json` to keep them marked "Closed" instead).
+5. Re-posts of a role you already applied to are listed in the report but not added again.
+6. Adds new rows with fit, caution flag, resume link and a real **Posted on** date, then writes
+   `reports/YYYY-MM-DD.md` (later runs the same day are added below the first).
+
+Pages are fetched through ai-job-search's `fetch_page.py`, which obeys each site's robots.txt, with a few seconds'
+pause between pages.
+
+**LinkedIn** blocks automated tools from its job pages (robots.txt), so it is never crawled. Its postings come in two ways:
+- **Job alert emails** (`linkedin_mail.py`): set alerts on LinkedIn, then put your Gmail address and a Google app
+  password in `secrets.env` (copy `secrets.example.env`). Each refresh reads the last 3 days of alert emails,
+  read-only, and adds the internships. Settings in the dashboard shows the steps and whether it's connected.
+- **Add a listing** in the dashboard: paste the link, company and role; it is filed into the right sheet.
+Indeed isn't covered automatically either; check it during a "next batch" session.
+
+Run it by hand:
+```powershell
+python refresh.py --dry-run                 # see what it would change
+python refresh.py                           # update the sheet
+python refresh.py --role "Cybersecurity"    # one sheet only
+```
+If `Internships.xlsx` is open in Excel the sheet can't be saved; the report says so and the next run catches up.
+
+Schedule it (once):
+```powershell
+powershell -ExecutionPolicy Bypass -File install_task.ps1
+```
+It runs every 3 hours from 09:00. Change it with `-Time 08:00 -EveryHours 6` (24 = once a day), remove it with
+`-Remove`, or do the same from the dashboard's Settings. The task runs while you are logged in to Windows.
+
+## B. Applying with Claude ("next batch")
+
+You need a Claude Pro plan or higher, Claude Code and the Claude in Chrome extension (applications happen in your own
+Chrome, where your logins are). Open Claude Code in this folder and say **"next batch"** (or "next batch, cybersecurity").
+Claude then:
+- lists what's left (`python desk.py next`), reads each posting's brief, proposes 5-8, and flags anything risky;
+- applies one at a time in your Chrome, with the right resume;
+- fills only answers you have already given (`answers.json`), shows you any written answer before sending,
+  and stops for anything only you can decide (expected CTC, NDAs, relocation, new accounts, OTPs);
+- marks each one in the sheet once the site confirms it.
+
+Edit `answers.json` whenever an answer changes; Claude and the dashboard both read it.
+
+Safe to edit while a refresh runs: a refresh takes a few minutes, and when it saves it keeps anything you marked or
+added in the meantime.
+
+## Changing what it looks for
+
+Everything is in `config.json`: add Internshala category slugs under a role, change `min_stipend_per_month`,
+or add names to `caution_companies`.
+
+To follow a company's own careers page:
+```powershell
+python ats.py detect https://company.com/careers      # tells you the ats and board id
+python ats.py test greenhouse cloudsek                # shows the internships it would find
+```
+Then add `{"company": "...", "ats": "...", "board": "...", "roles": {"Cybersecurity": "secur|threat"}}` to
+`company_boards`. Greenhouse, Lever and Ashby work. Workday sites usually refuse scripted requests (Speedcast did),
+so check those during a "next batch" session instead.
+
+The company-board idea comes from reverse-api-engineer (github.com/kalil0321/reverse-api-engineer): career pages
+load their jobs from an applicant-tracking system's public feed, which is cleaner to read than the page itself.
+
+## Promo videos
+
+`promo/` (a 17-second motion piece) and `launch/` (a launch video, 15 seconds by default, 42 with `?long`) are plain
+HTML, CSS and JS with a deterministic timeline. Open their `index.html` to preview with a scrubber, or render an MP4
+with your installed Chrome (needs `pip install playwright pillow`, no ffmpeg):
+
+```powershell
+cd launch
+python render.py video              # 1080x1350, 15 s
+python render.py video --f 169      # 1920x1080
+python render.py video --long       # the 42-second cut
+```
+
+`launch/capture.py` re-takes the dashboard screenshots the launch video uses (the dashboard must be running).
+
+## Author
+
+Built by **Jitvan Chadha**: [GitHub](https://github.com/jitvanChadha), [LinkedIn](https://www.linkedin.com/in/jitvan07),
+[portfolio](https://portfoliobyjitvan.vercel.app).
+
+Page fetching uses `fetch_page.py` from [ai-job-search](https://github.com/ai-job-search-dev/ai-job-search) (MIT).
+
+## License
+
+MIT, see [LICENSE](LICENSE).
