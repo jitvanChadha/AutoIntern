@@ -28,12 +28,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from common import CFG  # noqa: E402
+import setup_cfg  # noqa: E402
 import sheet_ops  # noqa: E402
 
-SHORT = {"swe": "Software Developer", "sd": "Software Developer", "dev": "Software Developer", "software developer": "Software Developer",
-         "da": "Data Analyst", "data": "Data Analyst", "data analyst": "Data Analyst",
-         "cyb": "Cybersecurity", "cyber": "Cybersecurity", "sec": "Cybersecurity", "cybersecurity": "Cybersecurity"}
-ABBR = {"Software Developer": "SWE", "Data Analyst": "DA", "Cybersecurity": "CYB"}
+SHORT = setup_cfg.shortcuts(list(CFG["roles"]))
+ABBR = {r: next((k.upper() for k, v in SHORT.items() if v == r and len(k) <= 4), r[:3].upper()) for r in CFG["roles"]}
 MARKS = {"applied": ("applied", None), "skipped": ("status", "Skipped"), "skip": ("status", "Skipped"),
          "interview": ("status", "Interview"), "offer": ("status", "Offer"), "rejected": ("status", "Rejected"),
          "closed": ("status", "Closed"), "todo": ("unapply", None)}
@@ -44,7 +43,7 @@ def sheet_name(s):
         return None
     name = SHORT.get(s.strip().lower(), s)
     if name not in CFG["roles"]:
-        sys.exit(f"Unknown sheet '{s}'. Use swe, da or cyb.")
+        sys.exit(f"Unknown sheet '{s}'. Use one of: " + ", ".join(sorted(k for k in SHORT if " " not in k)))
     return name
 
 
@@ -62,7 +61,7 @@ def line(r):
         flags.append("FEE" if "FEE" in c else "HN-check" if "Hacker News" in c else "LI-email" if "LinkedIn alert" in c else "flagged")
     if r.get("days_left") is not None and 0 <= r["days_left"] <= 5:
         flags.append(f"closes in {r['days_left']}d")
-    return (f"{r['id']} {ABBR[r['sheet']]:<3} {str(r.get('fit') or '-'):<6} {r['company'][:28]} | {r['role'][:40]} | "
+    return (f"{r['id']} {ABBR.get(r['sheet'], r['sheet'][:3].upper()):<3} {str(r.get('fit') or '-'):<6} {r['company'][:28]} | {r['role'][:40]} | "
             f"{str(r.get('stipend') or '-')[:24]} | by {short_date(r.get('apply_by'))} | posted {short_date(r.get('posted_on'))}"
             + (f" | {', '.join(flags)}" if flags else ""))
 

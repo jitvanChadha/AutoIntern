@@ -10,6 +10,7 @@ Never applies to anything. Usage:  python refresh.py [--dry-run] [--role "Cybers
 """
 import argparse
 import datetime as dt
+import functools
 import os
 import re
 import sys
@@ -45,9 +46,35 @@ def log(*a):
     print(*a, flush=True)
 
 
-OFF_TOPIC = re.compile(r"business|sales|marketing|growth|hr\b|human resource|recruit|telecall|customer support|content writ|"
-                       r"graphic|video|social media|operations executive|account|data entry|ceo office|founder|merchandis|\bgtm\b|aeo|geo specialist|"
-                       r"generalist|product specialist|people partner|customer success", re.I)
+# Titles most tech roles don't want. Each is (pattern, a plain word it stands for). A role keeps a term when its own
+# title words match that word, so a Marketing role still sees "Marketing Intern".
+OFF_TOPIC_TERMS = [
+    (r"business", "business"), (r"sales", "sales"), (r"marketing", "marketing"), (r"growth", "growth"), (r"hr\b", "hr"),
+    (r"human resource", "human resource"), (r"recruit", "recruit"), (r"telecall", "telecaller"),
+    (r"customer support", "customer support"), (r"content writ", "content writing"), (r"graphic", "graphic"),
+    (r"video", "video"), (r"social media", "social media"), (r"operations executive", "operations executive"),
+    (r"account", "accounts"), (r"data entry", "data entry"), (r"ceo office", "ceo office"), (r"founder", "founder"),
+    (r"merchandis", "merchandising"), (r"\bgtm\b", "gtm"), (r"aeo", "aeo"), (r"geo specialist", "geo specialist"),
+    (r"generalist", "generalist"), (r"product specialist", "product specialist"), (r"people partner", "people partner"),
+    (r"customer success", "customer success"),
+]
+_NEVER = re.compile(r"(?!x)x")
+
+
+@functools.lru_cache(maxsize=64)
+def off_topic_for(relevant):
+    """Off-topic titles for a role whose title words are the regex `relevant`."""
+    try:
+        rel = re.compile(relevant or _NEVER.pattern, re.I)
+    except re.error:
+        rel = _NEVER
+    terms = [pat for pat, word in OFF_TOPIC_TERMS if not rel.search(word)]
+    return re.compile("|".join(terms), re.I) if terms else _NEVER
+
+
+def off_topic_everywhere(title):
+    """True when no configured role wants this title (for sources that aren't tied to one role)."""
+    return all(off_topic_for(rc.get("relevant", "")).search(title) for rc in CFG["roles"].values())
 
 
 def find_new(role, known, applied_pairs, reposts):
@@ -56,10 +83,11 @@ def find_new(role, known, applied_pairs, reposts):
     rc = CFG["roles"][role]
     rel = re.compile(rc["relevant"], re.I)
     excl = re.compile(rc["exclude"], re.I) if rc.get("exclude") else None
+    off = off_topic_for(rc["relevant"])
     found, seen = [], set(known)
 
     def keep(c):
-        if OFF_TOPIC.search(c["title"]) or (excl and excl.search(c["title"])):
+        if off.search(c["title"]) or (excl and excl.search(c["title"])):
             return False
         if (c["company"].strip().lower(), c["title"].strip().lower()) in applied_pairs:
             if c["url"] not in seen:
@@ -206,7 +234,7 @@ def main():
             hn_jobs = hn.internships()
             log(f"  hacker news: {len(hn_jobs)} internships open to India/remote")
             for c in hn_jobs:
-                if OFF_TOPIC.search(c["title"]):
+                if off_topic_everywhere(c["title"]):
                     continue
                 if (c["company"].strip().lower(), c["title"].strip().lower()) in applied_pairs:
                     continue
@@ -219,7 +247,7 @@ def main():
             li_jobs = linkedin_mail.internships(days=3)
             log(f"  linkedin alert emails: {len(li_jobs)} internships")
             for c in li_jobs:
-                if OFF_TOPIC.search(c["title"]) or (c["company"].strip().lower(), c["title"].strip().lower()) in applied_pairs:
+                if off_topic_everywhere(c["title"]) or (c["company"].strip().lower(), c["title"].strip().lower()) in applied_pairs:
                     continue
                 place(c)
         except Exception as e:

@@ -45,21 +45,27 @@ MON = {m: i for i, m in enumerate(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Ju
 
 
 def ensure_sheet():
-    """Create an empty workbook (one sheet per role, header row only) if the configured one doesn't exist yet."""
-    if Path(CFG["sheet"]).exists():
-        return
-    from openpyxl import Workbook
+    """Make sure the workbook exists and has a tab (header row only) for every configured role.
+    Tabs for roles that were removed are left alone, with their rows."""
+    from openpyxl import Workbook, load_workbook
     from openpyxl.styles import Font
-    wb = Workbook()
-    wb.remove(wb.active)
-    for role in CFG["roles"]:
+    path = Path(CFG["sheet"])
+    if path.exists():
+        wb = load_workbook(path)
+    else:
+        wb = Workbook()
+        wb.remove(wb.active)
+    missing = [r for r in CFG["roles"] if r not in wb.sheetnames]
+    if not missing and path.exists():
+        return
+    for role in missing:
         ws = wb.create_sheet(role)
         ws.append(HEAD)
         for c in ws[1]:
             c.font = Font(bold=True)
         ws.freeze_panes = "A2"
-    Path(CFG["sheet"]).parent.mkdir(parents=True, exist_ok=True)
-    wb.save(CFG["sheet"])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(path)
 
 
 ensure_sheet()
