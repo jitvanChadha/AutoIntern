@@ -31,3 +31,46 @@ def test_pick_best_and_posting_is_high():
     assert got == {"email": "careers@acme.in", "source": "https://acme.in/careers", "confidence": "high"}
     assert rc.pick([("priya@acme.in", "posting")], from_posting=True)["confidence"] == "high"
     assert rc.pick([], from_posting=False) is None
+
+
+# ---------------------------------------------------------------- Task 2: fetch and find
+PAGES = {
+    "https://internshala.com/internship/detail/x1": '<div>About Acme</div><a href="https://www.acme.in">Website</a>',
+    "https://www.acme.in/": '<a href="/careers">Careers</a><a href="https://twitter.com/acme">t</a> info@acme.in',
+    "https://www.acme.in/careers": 'Write to careers@acme.in',
+}
+
+
+def fake(url, polite=True):
+    return PAGES.get(url)
+
+
+def test_find_walks_posting_then_site():
+    row = {"id": "x1", "company": "Acme", "link": "https://internshala.com/internship/detail/x1"}
+    assert rc.find(row, fetch=fake) == {"email": "careers@acme.in", "source": "https://www.acme.in/careers",
+                                        "confidence": "high"}
+
+
+def test_find_uses_address_printed_in_posting_first():
+    pages = dict(PAGES)
+    pages["https://internshala.com/internship/detail/x1"] += " Send CVs to priya@acme.in"
+    row = {"id": "x1", "company": "Acme", "link": "https://internshala.com/internship/detail/x1"}
+    got = rc.find(row, fetch=lambda u, polite=True: pages.get(u))
+    assert got["email"] == "priya@acme.in" and got["confidence"] == "high" and got["source"] == row["link"]
+
+
+def test_no_website_link():
+    row = {"id": "x2", "company": "Nolink", "link": "https://internshala.com/internship/detail/x2"}
+    got = rc.find(row, fetch=lambda u, polite=True: "<div>About Nolink</div><p>We build things</p>" if "x2" in u else None)
+    assert got == {"email": None, "why": "no website"}
+
+
+def test_robots_refusal(monkeypatch):
+    class RP:
+        def __init__(self, *_): pass
+        def parse(self, lines): pass
+        def can_fetch(self, ua, u): return False
+    monkeypatch.setattr(rc.urllib.robotparser, "RobotFileParser", RP)
+    monkeypatch.setattr(rc, "_get", lambda url, limit: (200, "User-agent: *\nDisallow: /"))
+    rc._ROBOTS.clear()
+    assert rc.fetch_html("https://blocked.example.org/", polite=False) is None
