@@ -2,6 +2,11 @@
   "_help": "Answers you have already given. Both Claude (desk.py answers) and the dashboard's Apply mode read this file. Copy it to answers.json (done automatically on first run) and edit it when an answer changes.",
   "answers": [
     {
+      "key": "name",
+      "label": "Full name",
+      "answer": "Your full name"
+    },
+    {
       "key": "availability",
       "label": "Availability / when can you join",
       "answer": "Yes, I am available to join immediately."
@@ -91,5 +96,30 @@
     "Use the resume for this sheet",
     "Untick job alerts and 'follow company'",
     "After sending: confirm it shows as applied on the site, then mark it Applied here"
+  ],
+  "_wins_help": "Wins feed the recruiter email. Each one is a real thing you did, written to follow 'I ...' (past tense, no leading 'I'), with tags that match words in postings and an optional link. Put your strongest wins first. Never add anything you didn't do.",
+  "wins": [
+    {
+      "tags": [
+        "react",
+        "javascript",
+        "website",
+        "frontend",
+        "web"
+      ],
+      "line": "built a website for a local business in React that takes enquiries straight to their inbox",
+      "link": "your-site.example"
+    },
+    {
+      "tags": [
+        "python",
+        "data",
+        "analysis",
+        "pandas",
+        "sql"
+      ],
+      "line": "cleaned and analysed a public dataset in Python and wrote up what it showed",
+      "link": null
+    }
   ]
 }

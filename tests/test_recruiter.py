@@ -74,3 +74,40 @@ def test_robots_refusal(monkeypatch):
     monkeypatch.setattr(rc, "_get", lambda url, limit: (200, "User-agent: *\nDisallow: /"))
     rc._ROBOTS.clear()
     assert rc.fetch_html("https://blocked.example.org/", polite=False) is None
+
+
+# ---------------------------------------------------------------- Task 3: wins and the draft
+WINS = [{"tags": ["react", "website"], "line": "built a company website in React.js", "link": "peora.vercel.app"},
+        {"tags": ["python", "fastapi"], "line": "built a FastAPI backend in Python", "link": None},
+        {"tags": ["sql", "excel"], "line": "tracked production data in Excel", "link": None}]
+ANS = {"answers": [{"key": "name", "answer": "Jitvan Chadha"}, {"key": "phone", "answer": "+91 1"},
+                   {"key": "linkedin", "answer": "linkedin.com/in/x"}], "wins": WINS}
+BRIEF = {"work": ["Build features with Python and FastAPI"], "skills_asked": ["React", "Python"]}
+ROW = {"company": "Acme", "role": "Web Developer Intern", "source": "Internshala"}
+
+
+def test_match_wins_picks_overlap_and_need():
+    got = rc.match_wins(BRIEF, WINS)
+    assert [w["line"] for _, w in got] == ["built a company website in React.js", "built a FastAPI backend in Python"]
+    assert got[0][0] == "React"
+
+
+def test_match_wins_no_overlap():
+    assert rc.match_wins({"work": ["Make tea"], "skills_asked": []}, WINS) == [(None, WINS[0]), (None, WINS[1])]
+
+
+def test_draft_copy_and_style():
+    d = rc.draft(ROW, BRIEF, ANS)
+    assert d["subject"] == "Web Developer Intern application, Jitvan Chadha"
+    assert d["body"].startswith("Dear Acme team,\n\nI applied for the Web Developer Intern role on Internshala today")
+    assert "Your posting mentions React, and I built a company website in React.js (peora.vercel.app)." in d["body"]
+    assert "I also built a FastAPI backend in Python." in d["body"]
+    body = d["body"]
+    assert not any(ch in body for ch in "—;:!")
+    assert len(body.split()) <= 140
+
+
+def test_draft_needs_name():
+    import pytest
+    with pytest.raises(ValueError):
+        rc.draft(ROW, BRIEF, {"answers": [], "wins": WINS})

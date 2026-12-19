@@ -240,3 +240,62 @@ def find(row, fetch=fetch_html, hn_text=None):
                     pages.append(u)
     got = pick(cands, from_posting=False)
     return got or {"email": None, "why": "no address on the posting or site"}
+
+
+# ---------------------------------------------------------------- the draft
+SOURCES = {"internshala": "Internshala", "hacker": "Hacker News", "hn": "Hacker News", "wellfound": "Wellfound"}
+
+
+def _has(text, tag):
+    return re.search(rf"(?<![a-z0-9]){re.escape(tag.lower())}(?![a-z0-9])", text) is not None
+
+
+def match_wins(brief, wins, n=2):
+    """[(need phrase or None, win)]: the n wins whose tags overlap the posting most, shown in the file's order."""
+    asked = [str(s) for s in brief.get("skills_asked") or []]
+    work = [str(s) for s in brief.get("work") or []]
+    text = " ".join(asked + work).lower()
+    scored = [(sum(_has(text, t) for t in w.get("tags", [])), i) for i, w in enumerate(wins)]
+    top = sorted(i for s, i in sorted(scored, key=lambda x: (-x[0], x[1]))[:n] if s > 0)
+    if not top:
+        return [(None, w) for w in wins[:n]]
+    out = []
+    for i in top:
+        tags = [t for t in wins[i].get("tags", []) if _has(text, t)]
+        need = next((a for a in asked for t in tags if _has(a.lower(), t)), None)
+        if need is None:
+            line = next((l for l in work for t in tags if _has(l.lower(), t)), None)
+            need = line[:60].rstrip(" ,.") if line else None
+        out.append((need, wins[i]))
+    return out
+
+
+def _answer(answers, key):
+    return next((a.get("answer") for a in answers.get("answers", []) if a.get("key") == key), None)
+
+
+def _clause(win):
+    return win["line"].rstrip(". ") + (f" ({win['link']})" if win.get("link") else "")
+
+
+def draft(row, brief, answers):
+    """{subject, body}: a short note built only from the wins bank and the brief. No colons, semicolons, dashes or '!'."""
+    name = _answer(answers, "name")
+    if not name:
+        raise ValueError("Add a 'name' answer in answers.json")
+    wins = answers.get("wins") or []
+    if not wins:
+        raise ValueError("Add your wins to answers.json (the 'wins' list) so the email has something real to say")
+    role, company = row.get("role") or "internship", row.get("company") or "hiring"
+    src = next((v for k, v in SOURCES.items() if k in (row.get("source") or "").lower()), None)
+    picks = match_wins(brief or {}, wins)
+    need, first = picks[0]
+    lead = f"Your posting mentions {need}, and I" if need else "I"
+    para = (f"I applied for the {role} role{' on ' + src if src else ''} today and wanted to write to you directly "
+            f"as well. {lead} {_clause(first)}.")
+    if len(picks) > 1:
+        para += f" I also {_clause(picks[1][1])}."
+    sign = "\n".join(x for x in (name, _answer(answers, "phone"), _answer(answers, "linkedin")) if x)
+    body = (f"Dear {company} team,\n\n{para}\n\nI have attached my resume, and I would be glad to talk whenever it "
+            f"suits you.\n\nRegards,\n{sign}\n")
+    return {"subject": f"{role} application, {name}", "body": body}
