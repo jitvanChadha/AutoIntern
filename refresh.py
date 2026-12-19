@@ -19,6 +19,7 @@ from openpyxl import load_workbook
 import ats
 import hn
 import linkedin_mail
+import remote_boards
 from sheet_ops import SheetBusy, merge_user_edits, sheet_lock
 
 from common import (CFG, HERE, classify, fetch, fit_for, internshala_cards, internshala_detail, is_caution,
@@ -215,6 +216,15 @@ def main():
         except Exception as e:
             log("  ! hacker news", e)
 
+    if CFG.get("remote_boards", True):
+        try:
+            for c in remote_boards.internships(log=log):
+                if off_topic_everywhere(c["title"]) or (c["company"].strip().lower(), c["title"].strip().lower()) in applied_pairs:
+                    continue
+                place(c)
+        except Exception as e:
+            log("  ! remote boards", type(e).__name__, str(e)[:200])
+
     if linkedin_mail.configured():
         try:
             li_jobs = linkedin_mail.internships(days=3)
@@ -244,6 +254,9 @@ def main():
                 row["Caution"] = ("From a LinkedIn alert email: stipend not shown, check it on the posting. " + row["Caution"]).strip()
             if c["source"].startswith("Hacker News"):
                 row["Caution"] = ("Hacker News post: check it is open to candidates in India and that it is paid. "
+                                  + row["Caution"]).strip()
+            if c["source"].startswith("Remote board"):
+                row["Caution"] = ("Remote job board: check the company hires in India and that it is paid. "
                                   + row["Caution"]).strip()
             if c["source"] == "Internshala":
                 d = internshala_detail(c["url"])

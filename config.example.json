@@ -139,5 +139,7 @@
   "recruiter_email": {
     "enabled": true,
     "auto_on_apply": true
-  }
+  },
+  "remote_boards": true,
+  "_remote_boards_help": "true: also search RemoteOK, Jobicy and Himalayas for remote internships open to India, Asia or anyone."
 }

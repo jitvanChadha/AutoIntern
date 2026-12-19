@@ -2,7 +2,7 @@
 
 **AutoIntern finds internship listings while you sleep and keeps every application in one spreadsheet.**
 
-AutoIntern searches Internshala, Wellfound, Hacker News and company career boards (Greenhouse, Lever, Ashby) every
+AutoIntern searches Internshala, Wellfound, Hacker News, remote job boards and company career boards (Greenhouse, Lever, Ashby) every
 three hours, files each paid internship into a sheet per role (the example sets up Software Developer, Data Analyst and
 Cybersecurity; pick your own on the Setup page),
 and gives you a local dashboard and a Claude Code routine for applying, one listing at a time, with the right resume.
@@ -68,6 +68,8 @@ read whole job pages or take screenshots to know what to do. Run `python desk.py
 | `server.py`, `ui/` | The dashboard (`Open AutoIntern.bat` starts it) |
 | `linkedin_mail.py` | LinkedIn postings from LinkedIn's job alert emails (reads alerts only) |
 | `hn.py` | Internships from Hacker News (Who is hiring? thread, YC job posts) |
+| `remote_boards.py` | Remote internships from RemoteOK, Jobicy and Himalayas, open to India / Asia / anyone |
+| `dashboard_service.pyw` | Keeps the dashboard running in the background and restarts it if it stops |
 | `ats.py` | Reads company career boards (Greenhouse, Lever, Ashby, Workday) and detects which one a careers page uses |
 | `config.json` | Your settings: roles, search pages, minimum stipend, locations, resumes, flagged companies (template: `config.example.json`) |
 | `.claude/skills/next-batch/SKILL.md` | Claude's routine (copy the folder to `~/.claude/skills/` to use it from any folder) |
@@ -80,7 +82,9 @@ read whole job pages or take screenshots to know what to do. Run `python desk.py
 ## The dashboard
 
 Double-click **`Open AutoIntern.bat`**. Your browser opens http://127.0.0.1:8765 and stays connected to the
-same sheet, reports and settings as everything else. Close the black window to stop it.
+same sheet, reports and settings as everything else. The dashboard runs in the background (`dashboard_service.pyw`,
+started at login once you've run `install_task.ps1`, and restarted if it stops), so closing the tab doesn't stop it.
+Its output goes to `logs\dashboard.log`.
 
 - **Listings**: your sheets with what's left, newest posting first (or best fit, closing soonest, stipend). Open a posting, then mark it
   Applied or Skip. Click a row for details, the right resume, status (Interview, Offer, Rejected...) and notes.
@@ -97,7 +101,9 @@ close Excel and click again.
 
 What each run does:
 1. Searches Internshala category pages, Wellfound, the company career boards under `company_boards`, and Hacker News
-   (the monthly "Who is hiring?" thread and YC startups' job posts, kept only if open to India or worldwide remote).
+   (the monthly "Who is hiring?" thread and YC startups' job posts, kept only if open to India or worldwide remote),
+   and the remote job boards RemoteOK, Jobicy and Himalayas (internships open worldwide or to India, Asia or APAC only;
+   turn off with `"remote_boards": false`).
    Every new listing is filed under one of your roles by its title (`title_rule` in `config.json`, in the order of
    `classify_order`), whichever search found it, and never goes into two sheets.
 2. Keeps only listings that pay at least your minimum stipend, are in one of your cities or remote, and match the
@@ -131,8 +137,9 @@ Schedule it (once):
 ```powershell
 powershell -ExecutionPolicy Bypass -File install_task.ps1
 ```
-It runs every 3 hours from 09:00. Change it with `-Time 08:00 -EveryHours 6` (24 = once a day), remove it with
-`-Remove`, or do the same from the dashboard's Settings. The task runs while you are logged in to Windows.
+It runs every 3 hours from 09:00, on battery too. Change it with `-Time 08:00 -EveryHours 6` (24 = once a day), remove it with
+`-Remove`, or do the same from the dashboard's Settings. The task runs while you are logged in to Windows. The same
+script also sets up the dashboard to start at login.
 
 ## B. Applying with Claude ("next batch")
 

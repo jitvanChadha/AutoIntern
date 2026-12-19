@@ -1,13 +1,15 @@
-# Creates (or replaces) a Windows scheduled task that runs the internship refresh.
+# Creates (or replaces) two Windows scheduled tasks: the internship refresh, and the dashboard at login.
 #   powershell -ExecutionPolicy Bypass -File install_task.ps1            -> every 3 hours, starting 09:00
 #   powershell -ExecutionPolicy Bypass -File install_task.ps1 -EveryHours 24  -> once a day
 #   powershell -ExecutionPolicy Bypass -File install_task.ps1 -Time 20:30
-#   powershell -ExecutionPolicy Bypass -File install_task.ps1 -Remove    -> delete the task
+#   powershell -ExecutionPolicy Bypass -File install_task.ps1 -Remove    -> delete both tasks
 param([string]$Time = "09:00", [int]$EveryHours = 3, [switch]$Remove)
 
 $name = "Internship Refresh"
+$dash = "AutoIntern Dashboard"
 if ($Remove) {
     Unregister-ScheduledTask -TaskName $name -Confirm:$false
+    Unregister-ScheduledTask -TaskName $dash -Confirm:$false -ErrorAction SilentlyContinue
     return
 }
 # pythonw.exe runs with no console window, so no stray Ctrl+C can stop the run; output goes to logs\refresh.log
@@ -21,7 +23,17 @@ if ($EveryHours -lt 24) {
     $trigger.Repetition = (New-ScheduledTaskTrigger -Once -At $Time -RepetitionInterval (New-TimeSpan -Hours $EveryHours) `
         -RepetitionDuration (New-TimeSpan -Days 1)).Repetition
 }
-# StartWhenAvailable: if the laptop was off at 9, run as soon as it's back on
-$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+# StartWhenAvailable: if the laptop was off at 9, run as soon as it's back on. Battery: run unplugged too.
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1) `
+    -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
-Get-ScheduledTask -TaskName $name | Get-ScheduledTaskInfo | Select-Object TaskName, NextRunTime
+
+# The dashboard: started at login and kept running by dashboard_service.pyw (it restarts it if it stops)
+$svc = Join-Path $PSScriptRoot "dashboard_service.pyw"
+$dashAction = New-ScheduledTaskAction -Execute $pyw -Argument "`"$svc`"" -WorkingDirectory $PSScriptRoot
+$dashSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+    -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
+Register-ScheduledTask -TaskName $dash -Action $dashAction -Trigger (New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME) `
+    -Settings $dashSettings -Force | Out-Null
+Start-ScheduledTask -TaskName $dash
+Get-ScheduledTask -TaskName $name, $dash | Get-ScheduledTaskInfo | Select-Object TaskName, NextRunTime
