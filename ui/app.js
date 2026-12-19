@@ -340,7 +340,7 @@ function apShow() {
     el.innerHTML = `<p class="empty">That's the whole list (${AP.queue.length}). Start again to pick up anything you left for later.</p>`; return;
   }
   const r = AP.queue[AP.i], w = whenText(r), a = AP.answers;
-  document.documentElement.style.setProperty("--role", ROLE_COLOR[r.sheet] || "var(--ink)");
+  document.documentElement.style.setProperty("--role", "var(--accent)");
   el.innerHTML = `<div class="ap-grid">
     <div class="ap-main">
       ${AP.last ? `<div class="recruiter" id="ap-recruiter" aria-live="polite"></div>` : ""}
