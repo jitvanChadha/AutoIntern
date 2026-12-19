@@ -3,7 +3,10 @@ and save it to Gmail Drafts or an .eml file. AutoIntern never sends anything.
 
 Used by desk.py (`mark <id> applied`, `reach`) and the dashboard. See docs/superpowers/specs/2026-12-20-recruiter-email-design.md.
 """
+import html as _html
+import os
 import re
+import threading
 from urllib.parse import urlparse
 
 PLATFORM_DOMAINS = ("internshala.com", "linkedin.com", "greenhouse.io", "lever.co", "ashbyhq.com", "wellfound.com",
@@ -11,6 +14,12 @@ PLATFORM_DOMAINS = ("internshala.com", "linkedin.com", "greenhouse.io", "lever.c
                     "sentry-next.wixpress.com", "wixpress.com", "wix.com", "example.com", "example.org", "domain.com",
                     "email.com", "yourdomain.com", "cloudflare.com", "w3.org", "schema.org", "facebook.com",
                     "twitter.com", "instagram.com", "naukri.com", "indeed.com", "glassdoor.com", "hn.algolia.com")
+# Hiring systems and form hosts: never the company's own site, and their addresses are never the recruiter's.
+ATS_HOSTS = ("workable.com", "smartrecruiters.com", "zohorecruit.com", "zohorecruit.in", "zoho.com", "zoho.in",
+             "keka.com", "darwinbox.in", "darwinbox.com", "freshteam.com", "breezy.hr", "recruitee.com", "jobvite.com",
+             "myworkdayjobs.com", "workday.com", "bamboohr.com", "teamtailor.com", "personio.de", "personio.com",
+             "typeform.com", "forms.gle", "tally.so", "jotform.com", "notion.site", "hirist.tech", "iimjobs.com",
+             "apna.co", "shine.com", "monster.com", "timesjobs.com", "rippling.com", "recruiterbox.com")
 HIRING = ("hr", "careers", "career", "jobs", "job", "recruit", "talent", "hiring", "people")
 GENERAL = ("hello", "contact", "info", "team", "office", "admin", "mail", "enquiry", "enquiries", "inquiry", "connect")
 LOW = ("support", "sales", "billing", "help", "marketing", "press", "media", "privacy", "legal", "abuse", "webmaster")
@@ -25,10 +34,10 @@ _NOREPLY = re.compile(r"^(no-?reply|do-?not-?reply|mailer-daemon|bounce)", re.I)
 # ---------------------------------------------------------------- extract, filter, rank
 def extract_emails(html):
     """Addresses in page order: mailto links, plain text, and 'hr [at] acme [dot] in' forms. Lowercase, no repeats."""
-    text = _DOT.sub(".", _AT.sub("@", html or ""))
+    text = _DOT.sub(".", _AT.sub("@", _html.unescape(html or "")))
     out = []
     for m in _EMAIL.finditer(text):
-        e = m.group(0).strip(".").lower()
+        e = re.sub(r"^(?:%[0-9a-f]{2})+", "", m.group(0).strip(".").lower())   # mailto:%20hr@... -> hr@...
         local, _, dom = e.partition("@")
         if not local or "." not in dom or not dom.rsplit(".", 1)[1].isalpha():
             continue
@@ -46,6 +55,11 @@ def domain_of(s):
     return host[4:] if host.startswith("www.") else host
 
 
+def _blocked_domain(dom):
+    """Job boards, hiring systems and platforms (JOB_BOARDS is defined further down, with the fetcher)."""
+    return any(dom == p or dom.endswith("." + p) for p in PLATFORM_DOMAINS + ATS_HOSTS + JOB_BOARDS)
+
+
 def _same_site(dom, site):
     return dom == site or dom.endswith("." + site) or site.endswith("." + dom)
 
@@ -53,7 +67,7 @@ def _same_site(dom, site):
 def usable(email, site_domain, on_company_site):
     """No job boards or platforms, no no-reply boxes; another domain only if the company's own site lists it."""
     local, _, dom = email.partition("@")
-    if any(dom == p or dom.endswith("." + p) for p in PLATFORM_DOMAINS):
+    if _blocked_domain(dom):
         return False
     if _NOREPLY.match(local):
         return False
@@ -165,8 +179,7 @@ def fetch_html(url, polite=True):
 
 # ---------------------------------------------------------------- finding
 def _is_board(url):
-    d = domain_of(url)
-    return any(d == b or d.endswith("." + b) for b in JOB_BOARDS)
+    return _blocked_domain(domain_of(url))
 
 
 def _home(url):
@@ -213,8 +226,7 @@ def find(row, fetch=fetch_html, hn_text=None):
     posting = (hn_text or _hn_text)(row) if "news.ycombinator.com" in link else (fetch(link) if link else None)
     site = company_site(row, posting)
     site_dom = domain_of(site) if site else None
-    on_site = bool(link) and not _is_board(link)
-    cands = [(e, link) for e in extract_emails(posting) if usable(e, site_dom, on_site)]
+    cands = [(e, link) for e in extract_emails(posting) if usable(e, site_dom, True)]
     if cands:
         return pick(cands, from_posting=True)
     if not site:
@@ -246,6 +258,15 @@ def find(row, fetch=fetch_html, hn_text=None):
 SOURCES = {"internshala": "Internshala", "hacker": "Hacker News", "hn": "Hacker News", "wellfound": "Wellfound"}
 
 
+def _clean(s):
+    """Scraped text made safe for the body: no URLs, colons, semicolons, dashes, pipes or exclamation marks."""
+    s = re.sub(r"https?://\S+|www\.\S+", " ", str(s or ""))
+    s = re.sub(r"\s*[\u2014\u2013|;]\s*", ", ", s).replace(":", " ").replace("!", "")
+    s = re.sub(r"\s+", " ", s)
+    s = re.sub(r"(\s*,\s*)+", ", ", s)
+    return s.strip(" ,.")
+
+
 def _has(text, tag):
     return re.search(rf"(?<![a-z0-9]){re.escape(tag.lower())}(?![a-z0-9])", text) is not None
 
@@ -262,10 +283,12 @@ def match_wins(brief, wins, n=2):
     out = []
     for i in top:
         tags = [t for t in wins[i].get("tags", []) if _has(text, t)]
-        need = next((a for a in asked for t in tags if _has(a.lower(), t)), None)
+        need = next((_clean(a) for a in asked for t in tags if _has(a.lower(), t)), None)
         if need is None:
-            line = next((l for l in work for t in tags if _has(l.lower(), t)), None)
-            need = line[:60].rstrip(" ,.") if line else None
+            line = next((_clean(l) for l in work for t in tags if _has(l.lower(), t)), None)
+            need = line if line and "," not in line and len(line.split()) <= 8 else None   # lists and long lines read badly
+        if need and len(need.split()) > 6:
+            need = None
         out.append((need, wins[i]))
     return out
 
@@ -284,7 +307,8 @@ def _answer(answers, key):
 
 
 def _clause(win):
-    return win["line"].rstrip(". ") + (f" ({win['link']})" if win.get("link") else "")
+    link = re.sub(r"^https?://", "", win.get("link") or "").rstrip("/")
+    return _clean(win["line"]) + (f" ({link})" if link else "")
 
 
 def draft(row, brief, answers):
@@ -295,7 +319,8 @@ def draft(row, brief, answers):
     wins = answers.get("wins") or []
     if not wins:
         raise ValueError("Add your wins to answers.json (the 'wins' list) so the email has something real to say")
-    role, company = row.get("role") or "internship", display_company(row.get("company")) or "hiring"
+    role = _clean(row.get("role")) or "internship"
+    company = display_company(_clean(row.get("company"))) or "hiring"
     src = next((v for k, v in SOURCES.items() if k in (row.get("source") or "").lower()), None)
     picks = match_wins(brief or {}, wins)
     need, first = picks[0]
@@ -352,10 +377,12 @@ def save_draft(msg, rid, settings, imap=imaplib.IMAP4_SSL):
     if not addr or not pw:
         return _eml(msg, rid, "Gmail not set up")
     try:
-        box = imap("imap.gmail.com", 993)
+        box = imap("imap.gmail.com", 993, timeout=30)
         try:
             box.login(addr, pw)
-            box.append(DRAFTS, "\\Draft", None, bytes(msg))
+            typ, _ = box.append(DRAFTS, "\\Draft", None, bytes(msg))
+            if typ != "OK":
+                return _eml(msg, rid, "Gmail refused the draft")
         finally:
             try:
                 box.logout()
@@ -386,7 +413,7 @@ def load_store(path=None):
 
 def save_store(d, path=None):
     p = Path(path or STORE)
-    tmp = p.with_suffix(".tmp")
+    tmp = p.with_name(f"{p.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     tmp.write_text(json.dumps(d, indent=2, ensure_ascii=False), encoding="utf-8")
     tmp.replace(p)
 
@@ -397,10 +424,25 @@ def norm_company(name):
     return "".join(w for w in words if w not in _SUFFIXES) or "".join(words)
 
 
+_LOCK = threading.RLock()        # one reach at a time may read-check-write the store
+STALE_SEARCH = _dt.timedelta(minutes=15)
+
+
+def _claimed(v):
+    """Drafted, sent, or a search still running (a search older than 15 minutes is treated as dead)."""
+    if v.get("status") in ("drafted", "sent"):
+        return True
+    if v.get("status") != "searching":
+        return False
+    try:
+        return _dt.datetime.now() - _dt.datetime.fromisoformat(v.get("at")) < STALE_SEARCH
+    except (TypeError, ValueError):
+        return False
+
+
 def already_emailed(store, company, rid):
     key = norm_company(company)
-    return any(k != rid and v.get("status") in ("drafted", "sent") and norm_company(v.get("company")) == key
-               for k, v in store.items())
+    return any(k != rid and _claimed(v) and norm_company(v.get("company")) == key for k, v in store.items())
 
 
 def _settings():
@@ -437,26 +479,45 @@ def _resume(row, sheet=None, resumes=None):
 
 def reach(row, *, find_fn=find, brief_fn=None, save_fn=save_draft, settings=None, answers=None, store_path=None):
     """Find an address and save a draft for one applied listing. Returns (and stores) the entry for that id."""
-    store = load_store(store_path)
     rid = row["id"]
     e = {"company": row.get("company"), "role": row.get("role"), "email": None, "source": None, "confidence": None,
          "status": "none", "at": _dt.datetime.now().isoformat(timespec="seconds"), "why": None, "where": None,
          "path": None, "warn": None, "message_id": None}
 
-    def done():
-        store[rid] = e
-        save_store(store, store_path)
+    def done():   # re-read and merge, so searches that ran at the same time keep their entries
+        with _LOCK:
+            store = load_store(store_path)
+            store[rid] = e
+            save_store(store, store_path)
         return e
 
-    if not row.get("applied"):
-        e["why"] = "not applied yet"
-        return done()
-    if row.get("caution"):
-        e["why"] = "fee or caution flag"
-        return done()
-    if already_emailed(store, row.get("company"), rid):
-        e["why"] = "already emailed this company"
-        return done()
+    with _LOCK:
+        store = load_store(store_path)
+        prev = store.get(rid)
+        if prev and prev.get("status") in ("drafted", "sent"):
+            return prev                       # this listing already has its email
+        if not row.get("applied"):
+            e["why"] = "not applied yet"
+        elif row.get("caution"):
+            e["why"] = "fee or caution flag"
+        elif already_emailed(store, row.get("company"), rid):
+            e["why"] = "already emailed this company"
+        if e["why"]:
+            store[rid] = e
+            save_store(store, store_path)
+            return e
+        store[rid] = {**e, "status": "searching"}   # claims the company while the slow part runs
+        save_store(store, store_path)
+    try:
+        return _search_and_draft(row, e, done, find_fn, brief_fn, save_fn, settings, answers)
+    except Exception as ex:
+        e.update(status="none", why=f"error ({type(ex).__name__})")
+        done()
+        raise
+
+
+def _search_and_draft(row, e, done, find_fn, brief_fn, save_fn, settings, answers):
+    rid = row["id"]
     if brief_fn is None:
         from brief import brief as brief_fn
     b = brief_fn(row) or {}
@@ -492,7 +553,7 @@ def check_sent(store, settings, imap=imaplib.IMAP4_SSL):
         return 0
     changed = 0
     try:
-        box = imap("imap.gmail.com", 993)
+        box = imap("imap.gmail.com", 993, timeout=30)
         try:
             box.login(settings["GMAIL_ADDRESS"], settings["GMAIL_APP_PASSWORD"])
             box.select(f'"{SENT}"' if " " in SENT else SENT, readonly=True)

@@ -135,7 +135,7 @@ def test_missing_resume_still_drafts(tmp_path):
 
 class FakeImap:
     calls = []
-    def __init__(self, host, port): pass
+    def __init__(self, host, port, **kw): FakeImap.calls.append(("init", kw))
     def login(self, a, p): FakeImap.calls.append(("login", a))
     def append(self, box, flags, when, data):
         FakeImap.calls.append(("append", box, flags))
@@ -218,7 +218,7 @@ def test_rules_block(tmp_path):
 
 def test_check_sent_marks_hits():
     class Box:
-        def __init__(self, *a): pass
+        def __init__(self, *a, **kw): pass
         def login(self, *a): pass
         def select(self, box, readonly=False): return ("OK", [b"1"])
         def search(self, charset, *crit): return ("OK", [b"7"] if crit[-1] == "<m1@autointern.local>" else [b""])
@@ -243,3 +243,81 @@ def test_resume_link_relative_to_sheet(tmp_path):
     assert rc._resume(row, sheet=str(tmp_path / "Internships.xlsx"), resumes={}) == str(pdf)
     gone = {"resume": "Resumes\\gone.pdf", "sheet": "Software Developer"}
     assert rc._resume(gone, sheet=str(tmp_path / "Internships.xlsx"), resumes={"Software Developer": str(pdf)}) == str(pdf)
+
+
+# ---------------------------------------------------------------- final review fixes
+def test_append_refused_falls_back_to_eml(tmp_path, monkeypatch):
+    class No(FakeImap):
+        def append(self, box, flags, when, data): return ("NO", [b"[TRYCREATE] no such mailbox"])
+    monkeypatch.setattr(rc, "OUTBOX", tmp_path)
+    msg, _ = rc.build_message(D, "hr@acme.in", "me@gmail.com", None)
+    got = rc.save_draft(msg, "x3", {"GMAIL_ADDRESS": "me@gmail.com", "GMAIL_APP_PASSWORD": "p"}, imap=No)
+    assert got["where"] == "eml" and got["why"] == "Gmail refused the draft" and (tmp_path / "x3.eml").exists()
+
+
+def test_imap_has_a_timeout():
+    FakeImap.calls.clear()
+    msg, _ = rc.build_message(D, "hr@acme.in", "me@gmail.com", None)
+    rc.save_draft(msg, "x1", {"GMAIL_ADDRESS": "me@gmail.com", "GMAIL_APP_PASSWORD": "p"}, imap=FakeImap)
+    assert ("init", {"timeout": 30}) in FakeImap.calls
+
+
+def test_overlapping_reaches_keep_both_entries_and_one_per_company(tmp_path):
+    p = tmp_path / "r.json"
+    kw = dict(brief_fn=BRIEF_OK, save_fn=SAVED, answers=ANS, store_path=p)
+    inner = {}
+
+    def slow_find(row):   # while a1 is searching, two other searches run and finish
+        inner["a2"] = rc.reach(_row(id="a2", company="Kidsneuron Pvt Ltd"), find_fn=FOUND, **kw)
+        inner["b1"] = rc.reach(_row(id="b1", company="Other Co"), find_fn=FOUND, **kw)
+        return FOUND(row)
+    rc.reach(_row(), find_fn=slow_find, **kw)
+    store = rc.load_store(p)
+    assert inner["a2"]["why"] == "already emailed this company"
+    assert store["a1"]["status"] == "drafted" and store["b1"]["status"] == "drafted"
+
+
+def test_stale_search_claim_expires(tmp_path):
+    p = tmp_path / "r.json"
+    rc.save_store({"old": {"company": "KidsNeuron", "status": "searching", "at": "2026-01-01T00:00:00"}}, p)
+    e = rc.reach(_row(), find_fn=FOUND, brief_fn=BRIEF_OK, save_fn=SAVED, answers=ANS, store_path=p)
+    assert e["status"] == "drafted"
+
+
+def test_same_listing_is_not_drafted_twice(tmp_path):
+    p, saves = tmp_path / "r.json", []
+
+    def save(msg, rid, settings):
+        saves.append(rid)
+        return {"where": "gmail"}
+    first = rc.reach(_row(), find_fn=FOUND, brief_fn=BRIEF_OK, save_fn=save, answers=ANS, store_path=p)
+    again = rc.reach(_row(), find_fn=FOUND, brief_fn=BRIEF_OK, save_fn=save, answers=ANS, store_path=p)
+    assert saves == ["a1"] and again["message_id"] == first["message_id"] and again["status"] == "drafted"
+
+
+def test_dirty_posting_text_keeps_the_body_clean():
+    brief = {"work": ["Acme | Backend Engineer | Python, Django | Remote | https://acme.io/jobs"], "skills_asked": []}
+    row = {"company": "Acme: Labs!", "role": "Backend Engineer — Python: Intern", "source": "Hacker News"}
+    body = rc.draft(row, brief, ANS)["body"]
+    assert not any(ch in body for ch in "—–;:!|") and "http" not in body
+    assert "Your posting mentions Acme" not in body
+
+
+def test_address_printed_in_posting_kept_even_on_another_domain():
+    pages = {"https://internshala.com/internship/detail/s1":
+             '<div>About SK</div><a href="https://saikrishnaenterprises.in">Website</a> Mail hrsk@gmail.com',
+             "https://saikrishnaenterprises.in/": "info@saikrishnaenterprises.in"}
+    row = {"id": "s1", "company": "SK", "link": "https://internshala.com/internship/detail/s1"}
+    got = rc.find(row, fetch=lambda u, polite=True: pages.get(u))
+    assert got["email"] == "hrsk@gmail.com" and got["confidence"] == "high"
+
+
+def test_application_form_hosts_are_not_the_company_site():
+    row = {"id": "w1", "company": "Acme", "link": "https://apply.workable.com/acme/j/123/"}
+    got = rc.find(row, fetch=lambda u, polite=True: "Questions? hello@workable.com" if "workable" in u else None)
+    assert got["email"] is None
+
+
+def test_extract_percent_encoded_mailto_and_entities():
+    html = '<a href="mailto:%20jobs@acme.in">x</a> hr&#64;acme.in'
+    assert rc.extract_emails(html) == ["jobs@acme.in", "hr@acme.in"]
