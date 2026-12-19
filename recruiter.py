@@ -357,3 +357,145 @@ def save_draft(msg, rid, settings, imap=imaplib.IMAP4_SSL):
         return _eml(msg, rid, "Gmail refused the login")
     except OSError:
         return _eml(msg, rid, "Couldn't reach Gmail")
+
+
+# ---------------------------------------------------------------- store, rules, reach
+import datetime as _dt  # noqa: E402
+
+STORE = HERE / "recruiter.json"
+_SUFFIXES = {"pvt", "private", "ltd", "limited", "llp", "inc", "llc", "technologies", "technology", "solutions",
+             "india", "co", "company", "corp", "corporation", "the"}
+
+
+def load_store(path=None):
+    p = Path(path or STORE)
+    try:
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except ValueError:
+        return {}
+
+
+def save_store(d, path=None):
+    p = Path(path or STORE)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(p)
+
+
+def norm_company(name):
+    """'Kidsneuron Pvt. Ltd.' and 'KidsNeuron' -> 'kidsneuron'."""
+    words = re.sub(r"[^a-z0-9]+", " ", (name or "").lower()).split()
+    return "".join(w for w in words if w not in _SUFFIXES) or "".join(words)
+
+
+def already_emailed(store, company, rid):
+    key = norm_company(company)
+    return any(k != rid and v.get("status") in ("drafted", "sent") and norm_company(v.get("company")) == key
+               for k, v in store.items())
+
+
+def _settings():
+    try:
+        import linkedin_mail
+        return linkedin_mail.settings() if linkedin_mail.configured() else None
+    except Exception:
+        return None
+
+
+def _answers():
+    p = HERE / "answers.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"answers": [], "wins": []}
+
+
+def _resume(row):
+    if row.get("resume"):
+        return row["resume"]
+    try:
+        from common import CFG
+        return CFG.get("resumes", {}).get(row.get("sheet"))
+    except Exception:
+        return None
+
+
+def reach(row, *, find_fn=find, brief_fn=None, save_fn=save_draft, settings=None, answers=None, store_path=None):
+    """Find an address and save a draft for one applied listing. Returns (and stores) the entry for that id."""
+    store = load_store(store_path)
+    rid = row["id"]
+    e = {"company": row.get("company"), "role": row.get("role"), "email": None, "source": None, "confidence": None,
+         "status": "none", "at": _dt.datetime.now().isoformat(timespec="seconds"), "why": None, "where": None,
+         "path": None, "warn": None, "message_id": None}
+
+    def done():
+        store[rid] = e
+        save_store(store, store_path)
+        return e
+
+    if not row.get("applied"):
+        e["why"] = "not applied yet"
+        return done()
+    if row.get("caution"):
+        e["why"] = "fee or caution flag"
+        return done()
+    if already_emailed(store, row.get("company"), rid):
+        e["why"] = "already emailed this company"
+        return done()
+    if brief_fn is None:
+        from brief import brief as brief_fn
+    b = brief_fn(row) or {}
+    if b.get("fee"):
+        e["why"] = "fee or caution flag"
+        return done()
+    found = find_fn(row)
+    if not found or not found.get("email"):
+        e["why"] = (found or {}).get("why") or "no address on the posting or site"
+        return done()
+    e.update(email=found["email"], source=found.get("source"), confidence=found.get("confidence"), status="found")
+    if found.get("confidence") == "low":
+        e["why"] = "low confidence"
+        return done()
+    try:
+        d = draft(row, b, answers if answers is not None else _answers())
+    except ValueError as ex:
+        e["why"] = str(ex)
+        return done()
+    settings = settings if settings is not None else _settings()
+    msg, warn = build_message(d, found["email"], (settings or {}).get("GMAIL_ADDRESS"), _resume(row))
+    res = save_fn(msg, rid, settings)
+    e.update(status="drafted", where=res.get("where"), path=res.get("path"), message_id=msg["Message-ID"],
+             warn="; ".join(x for x in (warn, res.get("why")) if x) or None)
+    return done()
+
+
+def check_sent(store, settings, imap=imaplib.IMAP4_SSL):
+    """Mark Gmail drafts as sent when their Message-ID shows up in Sent Mail. Returns how many changed."""
+    todo = {k: v for k, v in store.items() if v.get("status") == "drafted" and v.get("where") == "gmail"
+            and v.get("message_id")}
+    if not todo or not settings or not settings.get("GMAIL_ADDRESS"):
+        return 0
+    changed = 0
+    try:
+        box = imap("imap.gmail.com", 993)
+        try:
+            box.login(settings["GMAIL_ADDRESS"], settings["GMAIL_APP_PASSWORD"])
+            box.select(f'"{SENT}"' if " " in SENT else SENT, readonly=True)
+            for v in todo.values():
+                typ, data = box.search(None, "HEADER", "Message-ID", v["message_id"])
+                if data and data[0] and data[0].strip():
+                    v["status"], changed = "sent", changed + 1
+        finally:
+            try:
+                box.logout()
+            except Exception:
+                pass
+    except (imaplib.IMAP4.error, OSError):
+        return changed
+    return changed
+
+
+def mark_sent(rid, store_path=None):
+    store = load_store(store_path)
+    if rid not in store:
+        raise LookupError(f"No recruiter email recorded for '{rid}'.")
+    store[rid]["status"] = "sent"
+    save_store(store, store_path)
+    return store[rid]

@@ -163,3 +163,67 @@ def test_no_settings_writes_eml(tmp_path, monkeypatch):
     monkeypatch.setattr(rc, "OUTBOX", tmp_path)
     msg, _ = rc.build_message(D, "hr@acme.in", None, None)
     assert rc.save_draft(msg, "x2", None)["why"] == "Gmail not set up"
+
+
+# ---------------------------------------------------------------- Task 5: store, rules, reach
+def _row(**kw):
+    r = {"id": "a1", "company": "KidsNeuron", "role": "Web Developer Intern", "sheet": "Software Developer",
+         "source": "Internshala", "applied": True, "caution": None,
+         "link": "https://internshala.com/internship/detail/a1"}
+    r.update(kw)
+    return r
+
+
+def FOUND(row):
+    return {"email": "hr@kidsneuron.com", "source": "https://kidsneuron.com/careers", "confidence": "high"}
+
+
+def BRIEF_OK(row):
+    return {"work": ["React"], "skills_asked": ["React"], "fee": False}
+
+
+def SAVED(msg, rid, settings):
+    return {"where": "gmail"}
+
+
+def test_norm_company_variants():
+    assert rc.norm_company("KidsNeuron") == rc.norm_company("Kidsneuron Pvt. Ltd.") == "kidsneuron"
+
+
+def test_reach_drafts_and_records(tmp_path):
+    e = rc.reach(_row(), find_fn=FOUND, brief_fn=BRIEF_OK, save_fn=SAVED, answers=ANS, store_path=tmp_path / "r.json")
+    assert e["status"] == "drafted" and e["email"] == "hr@kidsneuron.com" and e["where"] == "gmail"
+    assert rc.load_store(tmp_path / "r.json")["a1"]["status"] == "drafted"
+
+
+def test_one_email_per_company(tmp_path):
+    p = tmp_path / "r.json"
+    rc.reach(_row(), find_fn=FOUND, brief_fn=BRIEF_OK, save_fn=SAVED, answers=ANS, store_path=p)
+    e = rc.reach(_row(id="a2", company="Kidsneuron Pvt Ltd"), find_fn=FOUND, brief_fn=BRIEF_OK, save_fn=SAVED,
+                 answers=ANS, store_path=p)
+    assert e["status"] == "none" and e["why"] == "already emailed this company"
+
+
+def test_rules_block(tmp_path):
+    p = tmp_path / "r.json"
+    kw = dict(find_fn=FOUND, brief_fn=BRIEF_OK, save_fn=SAVED, answers=ANS, store_path=p)
+    assert rc.reach(_row(applied=False), **kw)["why"] == "not applied yet"
+    assert rc.reach(_row(caution="FEE"), **kw)["why"] == "fee or caution flag"
+
+    def low(row):
+        return {"email": "support@x.in", "source": "s", "confidence": "low"}
+    e = rc.reach(_row(id="b1", company="X"), **{**kw, "find_fn": low})
+    assert (e["status"], e["why"]) == ("found", "low confidence")
+
+
+def test_check_sent_marks_hits():
+    class Box:
+        def __init__(self, *a): pass
+        def login(self, *a): pass
+        def select(self, box, readonly=False): return ("OK", [b"1"])
+        def search(self, charset, *crit): return ("OK", [b"7"] if crit[-1] == "<m1@autointern.local>" else [b""])
+        def logout(self): pass
+    store = {"a1": {"status": "drafted", "where": "gmail", "message_id": "<m1@autointern.local>"},
+             "a2": {"status": "drafted", "where": "gmail", "message_id": "<m2@autointern.local>"}}
+    assert rc.check_sent(store, {"GMAIL_ADDRESS": "a", "GMAIL_APP_PASSWORD": "b"}, imap=Box) == 1
+    assert store["a1"]["status"] == "sent" and store["a2"]["status"] == "drafted"
