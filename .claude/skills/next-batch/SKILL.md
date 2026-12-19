@@ -58,6 +58,17 @@ initials or first word of the role, like `pd` for Product Design); a wrong one p
 3. If a posting goes to a company careers page, run `python ats.py detect <url>`. If it's Greenhouse, Lever or Ashby,
    offer to add the company to `company_boards` in config.json.
 
+## "Search" means every source
+When the user says "search" (or "fetch new jobs", "find more"), sweep all of these, add the finds, then report counts per source:
+1. `python desk.py refresh --new-only` (Internshala, Wellfound, Hacker News and the `company_boards` in config.json).
+2. LinkedIn in the user's Chrome, one results page at a time (see LinkedIn below): each role's "<role> intern" search for the
+   configured city, past week, then the same with the remote filter. Add each find with `desk.py add <url> ... -s <sheet> --note`.
+3. Remote job boards with public APIs (RemoteOK, Jobicy, Himalayas) through `common.fetch`, which checks robots.txt. Keep only
+   internships open worldwide or in the user's country or region; many "remote" roles are US- or EU-only.
+4. Company career portals: run `python ats.py test <ats> <id>` on new candidates and add the ones that answer to `company_boards`.
+   Workday sites rate-limit scripts (HTTP 429), so look at those in Chrome instead.
+Skip companies that post dozens of near-identical internships or charge for "training"; note doubtful ones with `--note`.
+
 ## LinkedIn
 Never crawl LinkedIn or call its private API (robots.txt blocks automated tools). Postings come from LinkedIn's alert
 emails (`linkedin_mail.py`, once the user has set up `secrets.env`) or from browsing in the user's Chrome when asked,
