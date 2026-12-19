@@ -327,7 +327,7 @@ class Handler(BaseHTTPRequestHandler):
                     running = sorted(REACHING)
                 return self._send(200, {"store": store, "running": running})
             if u.path == "/api/linkedin":
-                return self._send(200, {"configured": linkedin_mail.configured(),
+                return self._send(200, {"configured": linkedin_mail.alerts_configured(),
                                         "example": (HERE / "secrets.example.env").exists()})
             return self._send(404, {"error": "not found"})
         except LookupError as e:

@@ -225,7 +225,7 @@ def main():
         except Exception as e:
             log("  ! remote boards", type(e).__name__, str(e)[:200])
 
-    if linkedin_mail.configured():
+    if linkedin_mail.alerts_configured():
         try:
             li_jobs = linkedin_mail.internships(days=3)
             log(f"  linkedin alert emails: {len(li_jobs)} internships")

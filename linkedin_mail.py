@@ -8,6 +8,8 @@ Setup (once):
   2. In your Google account turn on 2-Step Verification, then create an app password at
      https://myaccount.google.com/apppasswords
   3. Copy secrets.example.env to secrets.env (same folder) and fill in your Gmail address and that app password.
+     If LinkedIn emails a different Gmail account, also fill in LINKEDIN_GMAIL_ADDRESS and an app password for that
+     account; the alerts are read from there and everything else keeps using the main account.
 
   python linkedin_mail.py        -> shows what it finds in the last few days
 """
@@ -41,8 +43,23 @@ def settings():
 
 
 def configured():
+    """The main Gmail account (recruiter-email drafts, and LinkedIn alerts unless they have their own account)."""
     s = settings()
     return bool(s.get("GMAIL_ADDRESS") and s.get("GMAIL_APP_PASSWORD"))
+
+
+def alerts_login():
+    """(address, app password) of the inbox LinkedIn's alerts arrive in: LINKEDIN_GMAIL_* if set, else GMAIL_*."""
+    s = settings()
+    if s.get("LINKEDIN_GMAIL_ADDRESS"):
+        addr, pw = s["LINKEDIN_GMAIL_ADDRESS"], s.get("LINKEDIN_GMAIL_APP_PASSWORD", "")
+    else:
+        addr, pw = s.get("GMAIL_ADDRESS", ""), s.get("GMAIL_APP_PASSWORD", "")
+    return (addr, pw.replace(" ", "")) if addr and pw else None
+
+
+def alerts_configured():
+    return alerts_login() is not None
 
 
 def _subject(msg):
@@ -104,12 +121,12 @@ def parse_alert(body, received):
 
 def internships(days=3):
     """Intern listings in Bangalore / India / remote from LinkedIn alert emails received in the last `days` days."""
-    s = settings()
-    if not (s.get("GMAIL_ADDRESS") and s.get("GMAIL_APP_PASSWORD")):
+    login = alerts_login()
+    if not login:
         return []
     box = imaplib.IMAP4_SSL("imap.gmail.com", 993, timeout=60)
     try:
-        box.login(s["GMAIL_ADDRESS"], s["GMAIL_APP_PASSWORD"].replace(" ", ""))
+        box.login(*login)
         box.select("INBOX", readonly=True)  # read-only: nothing gets marked as read
         since = (dt.date.today() - dt.timedelta(days=days)).strftime("%d-%b-%Y")
         ids = set()
