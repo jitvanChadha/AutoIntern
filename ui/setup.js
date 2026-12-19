@@ -61,6 +61,7 @@ function renderSetup(v) {
   addChips($("#su-cities"), v.cities.join(","));
   $("#su-remote").checked = v.remote;
   $("#su-min").value = v.min_stipend;
+  $("#su-recruiter").checked = v.recruiter_auto !== false;
   $("#su-roles").innerHTML = v.roles.map((r) => roleCard(r, true)).join("");
   $("#su-cats").innerHTML = [...new Set(v.presets.flatMap((p) => p.categories))].sort().map((c) => `<option value="${esc(c)}">`).join("");
   renderPresets();
@@ -77,6 +78,7 @@ const roleNames = () => $$(".su-role").map(roleName).filter(Boolean);
 function collect() {
   return {
     cities: chipVals($("#su-cities")), remote: $("#su-remote").checked, min_stipend: +$("#su-min").value || 0,
+    recruiter_auto: $("#su-recruiter").checked,
     roles: $$(".su-role").map((card) => ({
       name: roleName(card), extra: JSON.parse(card.dataset.extra || "[]"),
       categories: chipVals($('[data-field="categories"]', card)),

@@ -136,3 +136,14 @@ def test_odd_slugs_are_kept_as_extra():
 def test_save_marks_setup_done():
     cfg = example()
     assert sc.apply_setup(cfg, sc.setup_view(cfg, False))["setup_done"] is True
+
+
+def test_setup_round_trips_recruiter_auto():
+    cfg = example()
+    view = sc.setup_view(cfg, False)
+    assert view["recruiter_auto"] is True
+    new = sc.apply_setup(cfg, {**view, "recruiter_auto": False})
+    assert new["recruiter_email"]["auto_on_apply"] is False
+    assert sc.setup_view(new, False)["recruiter_auto"] is False
+    kept = sc.apply_setup(new, {k: v for k, v in sc.setup_view(new, False).items() if k != "recruiter_auto"})
+    assert kept["recruiter_email"]["auto_on_apply"] is False       # leaving the field out keeps the old value

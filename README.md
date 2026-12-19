@@ -58,14 +58,15 @@ read whole job pages or take screenshots to know what to do. Run `python desk.py
 | File | What it does |
 |---|---|
 | `refresh.py` | Finds new paid internships, re-checks the ones you haven't applied to, updates the sheet, writes a report |
-| `desk.py` | The command tool (status, next, brief, mark, add, answers, refresh, report) |
+| `desk.py` | The command tool (status, next, brief, mark, reach, add, answers, refresh, report) |
+| `recruiter.py` | Recruiter email: finds a public company address and saves a draft for you to send (see below) |
 | `sheet_ops.py` | The only code that edits the sheet: locking, short ids, keeping your edits during a refresh |
 | `brief.py` | Reads a posting's essentials (Internshala, Greenhouse, Hacker News) |
 | `answers.json` | Your saved form answers, the things to always decide yourself, and the checklist (template: `answers.example.json`) |
 | `mark.py` | Old name; forwards to desk.py |
 | `common.py` | Shared code: polite fetching, site parsers, safe sheet editing |
 | `server.py`, `ui/` | The dashboard (`Open AutoIntern.bat` starts it) |
-| `linkedin_mail.py` | LinkedIn postings from LinkedIn's job alert emails (read-only Gmail access) |
+| `linkedin_mail.py` | LinkedIn postings from LinkedIn's job alert emails (reads alerts only) |
 | `hn.py` | Internships from Hacker News (Who is hiring? thread, YC job posts) |
 | `ats.py` | Reads company career boards (Greenhouse, Lever, Ashby, Workday) and detects which one a careers page uses |
 | `config.json` | Your settings: roles, search pages, minimum stipend, locations, resumes, flagged companies (template: `config.example.json`) |
@@ -145,6 +146,26 @@ Claude then:
 - marks each one in the sheet once the site confirms it.
 
 Edit `answers.json` whenever an answer changes; Claude and the dashboard both read it.
+
+### Recruiter email
+
+When you mark a job applied (from `desk.py`, the dashboard or Claude), AutoIntern looks for a public email address at
+that company and, if it finds one, writes a short note for you to send.
+
+- **Where it looks, free sources only:** the posting itself (Internshala, Hacker News and pages you added often print
+  an address), then the company's own website: its home page and its careers, jobs, contact and about pages, five
+  pages at most, obeying robots.txt. It never guesses addresses, never uses paid finder services, never touches
+  LinkedIn, and skips job-board, no-reply, support and sales mailboxes.
+- **What it writes:** about 120 words that link two things from the posting to two real things you did, taken only
+  from the `wins` list in `answers.json` (put your strongest first). The resume for that role is attached.
+- **It never sends.** With `secrets.env` set up (the same Gmail app password the LinkedIn reader uses), the note is
+  saved in your Gmail **Drafts**; read it and press Send. Without it, the note is saved as `outbox/<id>.eml`, which
+  opens in your mail app.
+- **Rules:** one email per company, nothing for listings with a fee or caution flag, and low-confidence addresses
+  (support@, sales@) are recorded but not drafted.
+- **Commands:** `python desk.py reach <id>` (now), `python desk.py reach status` (all of them; also notices which
+  drafts you've sent), `python desk.py reach <id> sent`, and `mark ... --no-reach` to skip it once.
+- **Turn it off:** untick it on the Setup page, or set `"recruiter_email": {"auto_on_apply": false}` in `config.json`.
 
 Safe to edit while a refresh runs: a refresh takes a few minutes, and when it saves it keeps anything you marked or
 added in the meantime.

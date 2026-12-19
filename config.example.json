@@ -135,5 +135,9 @@
     "Data Analyst",
     "Software Developer"
   ],
-  "_classify_help": "Each new listing goes to the first sheet in classify_order whose title_rule matches its title."
+  "_classify_help": "Each new listing goes to the first sheet in classify_order whose title_rule matches its title.",
+  "recruiter_email": {
+    "enabled": true,
+    "auto_on_apply": true
+  }
 }

@@ -26,6 +26,7 @@ The sheet is the `sheet` path in `config.json` (default `Internships.xlsx`). Nev
 | Overview | `python desk.py status` |
 | What to apply to | `python desk.py next [-s <sheet>] [-n 8] [--sort fit\|deadline\|posted] [--flagged]` |
 | One listing | `python desk.py show <id>` / `python desk.py brief <id>` |
+| Recruiter email | `python desk.py reach <id>` / `reach status` / `reach <id> sent` |
 | Record the outcome | `python desk.py mark <id> applied "how, which resume"` / `skipped "why"` / `interview` / `offer` / `rejected` / `closed` / `todo` |
 | A posting found in the browser (LinkedIn etc.) | `python desk.py add <url> "<company>" "<role>" [--location ..] [--stipend ..]` |
 | Saved form answers | `python desk.py answers [key]` |
@@ -50,6 +51,9 @@ initials or first word of the role, like `pd` for Product Design); a wrong one p
       (formal grammar; follow any writing-style notes the user has given you). Show the exact text and wait for an OK.
    f. Untick job-alert and follow-company boxes. Submit only after the user has OK'd this batch, or this form if it has written answers.
    g. Confirm on the site that it went through, then `desk.py mark <id> applied "<how, resume>"`.
+      That also looks for a recruiter email and prints a `Recruiter:` line; report it in the same one-line update.
+      If a draft was made, you may rewrite it in Gmail Drafts only from the `wins` list in `answers.json` and the brief.
+      Never send it: Jitvan reads and sends it.
    h. Wait a few seconds before the next one. Never apply in parallel.
 3. If a posting goes to a company careers page, run `python ats.py detect <url>`. If it's Greenhouse, Lever or Ashby,
    offer to add the company to `company_boards` in config.json.

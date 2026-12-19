@@ -270,6 +270,15 @@ def match_wins(brief, wins, n=2):
     return out
 
 
+_LEGAL = re.compile(r"(?:[\s,]+(?:pvt\.?|private|ltd\.?|limited|llp|inc\.?|llc|opc|co\.))+\s*$", re.I)
+
+
+def display_company(name):
+    """'Finflock Systems Private Limited' -> 'Finflock Systems' (for the greeting)."""
+    name = (name or "").strip()
+    return _LEGAL.sub("", name).strip(" ,.") or name
+
+
 def _answer(answers, key):
     return next((a.get("answer") for a in answers.get("answers", []) if a.get("key") == key), None)
 
@@ -286,7 +295,7 @@ def draft(row, brief, answers):
     wins = answers.get("wins") or []
     if not wins:
         raise ValueError("Add your wins to answers.json (the 'wins' list) so the email has something real to say")
-    role, company = row.get("role") or "internship", row.get("company") or "hiring"
+    role, company = row.get("role") or "internship", display_company(row.get("company")) or "hiring"
     src = next((v for k, v in SOURCES.items() if k in (row.get("source") or "").lower()), None)
     picks = match_wins(brief or {}, wins)
     need, first = picks[0]
@@ -407,14 +416,23 @@ def _answers():
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"answers": [], "wins": []}
 
 
-def _resume(row):
-    if row.get("resume"):
-        return row["resume"]
-    try:
-        from common import CFG
-        return CFG.get("resumes", {}).get(row.get("sheet"))
-    except Exception:
-        return None
+def _resume(row, sheet=None, resumes=None):
+    """The resume for this listing: the sheet's resume link (relative to the sheet's folder), else config's."""
+    if sheet is None or resumes is None:
+        try:
+            from common import CFG
+            sheet = CFG.get("sheet") if sheet is None else sheet
+            resumes = CFG.get("resumes", {}) if resumes is None else resumes
+        except Exception:
+            resumes = resumes or {}
+    link = row.get("resume")
+    if link:
+        p = Path(link.replace("\\", "/"))
+        if not p.is_absolute() and sheet:
+            p = Path(sheet).resolve().parent / p
+        if p.is_file():
+            return str(p)
+    return (resumes or {}).get(row.get("sheet"))
 
 
 def reach(row, *, find_fn=find, brief_fn=None, save_fn=save_draft, settings=None, answers=None, store_path=None):
@@ -499,3 +517,17 @@ def mark_sent(rid, store_path=None):
     store[rid]["status"] = "sent"
     save_store(store, store_path)
     return store[rid]
+
+
+def describe(e):
+    """One line for desk.py and the skill: where the address came from and what happened."""
+    if not e.get("email"):
+        return f"Recruiter: none ({e.get('why') or 'nothing found'})"
+    src = domain_of(e.get("source") or "") or "posting"
+    head = f"Recruiter: {e['email']} ({src}, {e.get('confidence')})"
+    warn = f" [{e['warn']}]" if e.get("warn") else ""
+    if e.get("status") == "sent":
+        return head + " -> sent"
+    if e.get("status") == "drafted":
+        return head + (" -> draft in Gmail" if e.get("where") == "gmail" else f" -> saved {e.get('path')}") + warn
+    return head + f" -> not drafted ({e.get('why')})"

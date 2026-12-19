@@ -227,3 +227,19 @@ def test_check_sent_marks_hits():
              "a2": {"status": "drafted", "where": "gmail", "message_id": "<m2@autointern.local>"}}
     assert rc.check_sent(store, {"GMAIL_ADDRESS": "a", "GMAIL_APP_PASSWORD": "b"}, imap=Box) == 1
     assert store["a1"]["status"] == "sent" and store["a2"]["status"] == "drafted"
+
+
+# ---------------------------------------------------------------- found in the hands-on check
+def test_greeting_drops_legal_suffix():
+    for name in ("Finflock Systems Private Limited", "Finflock Systems Pvt. Ltd.", "Finflock Systems LLP"):
+        assert rc.draft({**ROW, "company": name}, BRIEF, ANS)["body"].startswith("Dear Finflock Systems team,")
+
+
+def test_resume_link_relative_to_sheet(tmp_path):
+    (tmp_path / "Resumes").mkdir()
+    pdf = tmp_path / "Resumes" / "cv.pdf"
+    pdf.write_bytes(b"%PDF")
+    row = {"resume": "Resumes\\cv.pdf", "sheet": "Software Developer"}
+    assert rc._resume(row, sheet=str(tmp_path / "Internships.xlsx"), resumes={}) == str(pdf)
+    gone = {"resume": "Resumes\\gone.pdf", "sheet": "Software Developer"}
+    assert rc._resume(gone, sheet=str(tmp_path / "Internships.xlsx"), resumes={"Software Developer": str(pdf)}) == str(pdf)

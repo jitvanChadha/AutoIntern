@@ -186,6 +186,7 @@ async function mark(r, action, status, note) {
     if (!$("#drawer").hidden) {
       const fresh = (S.data[S.role] || []).find((x) => x.id === r.id);
       fresh ? openDrawer(fresh) : closeDrawer();
+      if (fresh && res.reaching) watchReach(fresh, "#d-recruiter");
     }
   } catch (e) { toast(e.message, true); }
 }
@@ -200,6 +201,7 @@ function openDrawer(r) {
     <p class="sub">${esc(r.role)}</p>
     ${r.applied ? `<p><span class="stamp">Applied ${esc(fmtDate(r.applied_on))}</span></p>` : ""}
     ${r.caution ? `<div class="warn">${esc(r.caution)}</div>` : ""}
+    ${r.applied ? `<div class="recruiter" id="d-recruiter" aria-live="polite"></div>` : ""}
     <dl class="facts">
       ${fact("Stipend", r.stipend)}${fact("Location", r.location)}${fact("Duration", r.duration)}
       ${fact("Deadline", r.apply_by ? `${fmtDate(r.apply_by)} (${w.t.toLowerCase()})` : "")}
@@ -223,7 +225,42 @@ function openDrawer(r) {
   if ($("#d-unapply")) $("#d-unapply").onclick = () => mark(r, "unapply");
   $("#d-status").onchange = (e) => (e.target.value === "Applied" ? mark(r, "applied") : mark(r, "status", e.target.value));
   $("#d-save").onclick = () => mark(r, "note", undefined, $("#d-note").value);
+  if (r.applied) renderRecruiter(r, "#d-recruiter");
 }
+
+/* ---------- recruiter email ---------- */
+const REACH = { timer: null, until: 0 };
+async function renderRecruiter(r, sel, check = false) {
+  const el = $(sel); if (!el) return;
+  const K = sel === "#ap-recruiter" ? `Recruiter email, ${esc(r.company)}` : "Recruiter email";
+  let d;
+  try { d = await api(`/api/reach${check ? "?check=1" : ""}`); } catch (e) { el.textContent = ""; return; }
+  if (!$(sel)) return;                       // the drawer or card moved on meanwhile
+  const e = d.store[r.id], running = d.running.includes(r.id);
+  const src = e && safeUrl(e.source) ? ` <a href="${esc(e.source)}" target="_blank" rel="noopener">source</a>` : "";
+  let html;
+  if (running) html = `<span class="k">${K}</span> Looking at the posting and the company's website…`;
+  else if (!e) html = `<span class="k">${K}</span> Not looked for yet. <button class="btn small" data-reach>Find recruiter email</button>`;
+  else if (e.status === "drafted") html = `<span class="k">${K}</span> <b>${esc(e.email)}</b>${src}. ` +
+    (e.where === "gmail" ? "Draft saved in Gmail Drafts. Read it there and press Send." :
+      `Draft saved as an email file (${esc(e.warn || "Gmail not set up")}). <button class="btn small" data-open-draft>Open draft</button>`) +
+    `${e.warn && e.where === "gmail" ? ` <span class="small">(${esc(e.warn)})</span>` : ""} <button class="btn small quiet" data-sent>I sent it</button>`;
+  else if (e.status === "sent") html = `<span class="k">${K}</span> Sent to <b>${esc(e.email)}</b>.`;
+  else if (e.status === "found") html = `<span class="k">${K}</span> Found <b>${esc(e.email)}</b>${src}, not drafted (${esc(e.why)}).`;
+  else html = `<span class="k">${K}</span> None (${esc(e.why)}).` +
+    (e.why === "already emailed this company" ? "" : ` <button class="btn small quiet" data-reach>Try again</button>`);
+  el.innerHTML = html;
+  const b = $("[data-reach]", el);
+  if (b) b.onclick = async () => {
+    try { await api("/api/reach", { id: r.id }); watchReach(r, sel); } catch (x) { toast(x.message, true); }
+  };
+  if ($("[data-open-draft]", el)) $("[data-open-draft]", el).onclick = () => openFile({ what: "draft", name: r.id });
+  if ($("[data-sent]", el)) $("[data-sent]", el).onclick = async () => {
+    try { await api("/api/reach/sent", { id: r.id }); renderRecruiter(r, sel); } catch (x) { toast(x.message, true); }
+  };
+  if (running && Date.now() < REACH.until) { clearTimeout(REACH.timer); REACH.timer = setTimeout(() => renderRecruiter(r, sel), 3000); }
+}
+function watchReach(r, sel) { REACH.until = Date.now() + 90000; renderRecruiter(r, sel); }
 function closeDrawer() { $("#drawer").hidden = true; $("#scrim").hidden = true; }
 $("#d-close").addEventListener("click", closeDrawer);
 $("#scrim").addEventListener("click", closeDrawer);
@@ -306,6 +343,7 @@ function apShow() {
   document.documentElement.style.setProperty("--role", ROLE_COLOR[r.sheet] || "var(--ink)");
   el.innerHTML = `<div class="ap-grid">
     <div class="ap-main">
+      ${AP.last ? `<div class="recruiter" id="ap-recruiter" aria-live="polite"></div>` : ""}
       <div class="ap-progress">${AP.i + 1} of ${AP.queue.length}, ${esc(r.sheet)}</div>
       <h2>${esc(r.company)}</h2>
       <p class="sub">${esc(r.role)}${r.location ? `, ${esc(r.location)}` : ""}</p>
@@ -341,6 +379,7 @@ function apShow() {
       </div>
       <div class="panel"><h3>Decide yourself, every time</h3><ul class="small">${a.always_ask.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
     </div></div>`;
+  if (AP.last) renderRecruiter(AP.last, "#ap-recruiter");
   $("#ap-resume").onclick = () => openFile({ what: "resume", role: r.sheet });
   $("#ap-brief").onclick = () => apBrief(r);
   $$("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
@@ -351,8 +390,9 @@ function apShow() {
   const done = async (action, status) => {
     try {
       const note = $("#ap-note").value.trim();
-      await api("/api/mark", { id: r.id, action, status, note: note || undefined });
+      const res = await api("/api/mark", { id: r.id, action, status, note: note || undefined });
       toast(action === "applied" ? `Marked as applied: ${r.company}` : `Skipped: ${r.company}`);
+      if (action === "applied") { AP.last = { ...r, applied: true }; REACH.until = Date.now() + 90000; }
       AP.i++; apShow(); loadListings();
     } catch (e) { toast(e.message, true); }
   };

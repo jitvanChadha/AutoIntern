@@ -293,3 +293,10 @@ body[data-view="boards"] .subviews, body[data-view="settings"] .subviews { displ
 .su-resume label:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 #view-setup > .form-row { max-width: 64rem; }
+
+/* recruiter email line (drawer and Apply view) */
+.recruiter { border: 1px solid rgba(120, 170, 255, .3); background: rgba(120, 170, 255, .07); padding: .6rem .9rem; border-radius: 12px; margin: .8rem 0; font-size: .875rem; line-height: 1.6; }
+.recruiter:empty { display: none; }
+.recruiter .k { display: block; font-weight: 600; font-size: .78rem; opacity: .8; }
+.recruiter a { color: inherit; }
+.recruiter .btn.small { margin-left: .25rem; }

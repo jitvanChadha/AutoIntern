@@ -163,6 +163,11 @@ def _geo(cfg):
     return [c.replace("-", " ").title() for c in cities], remote
 
 
+def recruiter_settings(cfg):
+    """Recruiter-email switches with their defaults filled in."""
+    return {"enabled": True, "auto_on_apply": True, **(cfg.get("recruiter_email") or {})}
+
+
 def setup_view(cfg, first_run):
     cities, remote = _geo(cfg)
     roles = []
@@ -174,7 +179,8 @@ def setup_view(cfg, first_run):
                       "skills": list(rc.get("skills", [])),
                       "resume": Path(resume).name if resume else "", "has_resume": _resume_exists(resume)})
     return {"first_run": bool(first_run), "cities": cities, "remote": remote,
-            "min_stipend": cfg.get("min_stipend_per_month", 0), "roles": roles, "presets": PRESETS}
+            "min_stipend": cfg.get("min_stipend_per_month", 0), "roles": roles, "presets": PRESETS,
+            "recruiter_auto": bool(recruiter_settings(cfg)["auto_on_apply"])}
 
 
 # ---------------------------------------------------------------- save
@@ -269,6 +275,8 @@ def apply_setup(cfg, payload):
             new["resumes"][name] = resume_path(name)
     new["roles"] = roles
     new["setup_done"] = True  # ends first run even if the defaults were kept
+    if "recruiter_auto" in payload:
+        new["recruiter_email"] = {**recruiter_settings(cfg), "auto_on_apply": bool(payload["recruiter_auto"])}
 
     if not geo_same:
         locs = []

@@ -21,6 +21,7 @@ from openpyxl import load_workbook
 
 import ats
 import linkedin_mail
+import recruiter
 import sheet_ops
 from brief import brief
 import setup_cfg
@@ -36,6 +37,36 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 # ------------------------------------------------------------------ refresh runs started from the dashboard
 RUN = {"proc": None, "log": [], "args": [], "started": None, "ended": None, "code": None}
+REACHING, REACH_LOCK = set(), threading.Lock()   # listing ids with a recruiter search running
+
+
+def start_reach(row):
+    """Look for a recruiter email in the background. False when one is already running for this listing."""
+    with REACH_LOCK:
+        if row["id"] in REACHING:
+            return False
+        REACHING.add(row["id"])
+
+    def work():
+        try:
+            recruiter.reach(row)
+        except Exception as e:  # record it so the dashboard can say what happened
+            store = recruiter.load_store()
+            store[row["id"]] = {"company": row.get("company"), "role": row.get("role"), "email": None,
+                                "status": "none", "why": f"error ({type(e).__name__})",
+                                "at": dt.datetime.now().isoformat(timespec="seconds")}
+            recruiter.save_store(store)
+        finally:
+            with REACH_LOCK:
+                REACHING.discard(row["id"])
+
+    threading.Thread(target=work, daemon=True).start()
+    return True
+
+
+def reach_on_apply(row):
+    rs = setup_cfg.recruiter_settings(load_cfg())
+    return bool(row.get("applied")) and rs["enabled"] and rs["auto_on_apply"] and start_reach(row)
 
 
 def start_refresh(role=None, dry_run=False, no_recheck=False):
@@ -196,6 +227,10 @@ def open_path(what, role=None, name=None):
         p = REPORTS / f"{name}.md"
     elif what == "folder":
         p = HERE
+    elif what == "draft":
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", name or ""):
+            raise ValueError("bad draft name")
+        p = recruiter.OUTBOX / f"{name}.eml"
     else:
         raise ValueError("unknown item")
     if not p.exists():
@@ -284,6 +319,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, setup_cfg.setup_view(load_cfg(), first_run()))
             if u.path == "/api/schedule":
                 return self._send(200, schedule())
+            if u.path == "/api/reach":
+                store = recruiter.load_store()
+                if q.get("check") == "1" and recruiter.check_sent(store, recruiter._settings()):
+                    recruiter.save_store(store)
+                with REACH_LOCK:
+                    running = sorted(REACHING)
+                return self._send(200, {"store": store, "running": running})
             if u.path == "/api/linkedin":
                 return self._send(200, {"configured": linkedin_mail.configured(),
                                         "example": (HERE / "secrets.example.env").exists()})
@@ -315,8 +357,17 @@ class Handler(BaseHTTPRequestHandler):
                 note = body.get("note")
                 if note is not None and not isinstance(note, str):
                     raise ValueError("Notes must be text.")
-                return self._send(200, sheet_ops.update_row(text(body, "id", 400), text(body, "action", 20),
-                                                            body.get("status"), note[:2000] if note else note))
+                r = sheet_ops.update_row(text(body, "id", 400), text(body, "action", 20),
+                                         body.get("status"), note[:2000] if note else note)
+                was_todo = body.get("action") == "applied" or body.get("status") == "Applied"
+                return self._send(200, {**r, "reaching": bool(was_todo and reach_on_apply(r))})
+            if p == "/api/reach":
+                row = sheet_ops.find(text(body, "id", 400))
+                if not row.get("applied"):
+                    raise ValueError("Mark it applied first.")
+                return self._send(200, {"started": start_reach(row)})
+            if p == "/api/reach/sent":
+                return self._send(200, recruiter.mark_sent(text(body, "id", 400)))
             if p == "/api/add":
                 return self._send(200, sheet_ops.add_listing(body))
             if p == "/api/classify":

@@ -5,7 +5,10 @@
                                                 what to apply to next, one line each, with ids
   python desk.py show <id>                      every field of one listing
   python desk.py brief <id>                     the posting's essentials: open? fee? work, skills vs yours, requirements
-  python desk.py mark <id> applied|skipped|interview|offer|rejected|closed|todo ["note"]
+  python desk.py mark <id> applied|skipped|interview|offer|rejected|closed|todo ["note"] [--no-reach]
+                                                applied also looks for a recruiter email and saves a draft
+  python desk.py reach <id> | reach <id> sent | reach status
+                                                recruiter email now / mark it sent / list them all
   python desk.py note <id> "text"               replace the notes
   python desk.py add <url> "<company>" "<role>" [-s sheet] [--location ..] [--stipend ..] [--apply-by YYYY-MM-DD]
   python desk.py answers [key]                  saved answers for application forms
@@ -28,6 +31,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from common import CFG  # noqa: E402
+import recruiter  # noqa: E402
 import setup_cfg  # noqa: E402
 import sheet_ops  # noqa: E402
 
@@ -150,6 +154,32 @@ def cmd_mark(a):
         sys.exit(f"Mark as one of: {', '.join(MARKS)}")
     r = sheet_ops.update_row(a.id, action, status, " ".join(a.note) if a.note else None)
     print(f"{r['id']} {r['company']} | {r['role']} -> {r['status']}")
+    rs = setup_cfg.recruiter_settings(CFG)
+    if action == "applied" and rs["enabled"] and rs["auto_on_apply"] and not a.no_reach:
+        run_reach(r)
+
+
+def run_reach(row):
+    try:
+        print(recruiter.describe(recruiter.reach(row)))
+    except Exception as e:  # never let the extra step spoil the mark itself
+        print(f"Recruiter: skipped ({type(e).__name__}: {e})")
+
+
+def cmd_reach(a):
+    if a.id == "status":
+        store = recruiter.load_store()
+        if recruiter.check_sent(store, recruiter._settings()):
+            recruiter.save_store(store)
+        for rid, e in store.items():
+            print(f"{rid} {e.get('company')} | {recruiter.describe(e)}")
+        if not store:
+            print("No recruiter emails yet.")
+    elif a.what == "sent":
+        e = recruiter.mark_sent(a.id)
+        print(f"{a.id} {e.get('company')} | {recruiter.describe(e)}")
+    else:
+        run_reach(sheet_ops.find(a.id))
 
 
 def cmd_note(a):
@@ -231,7 +261,9 @@ def main():
     p.add_argument("--flagged", action="store_true", help="include mass-posted companies"); p.set_defaults(f=cmd_next)
     p = sp.add_parser("show"); p.add_argument("id"); p.set_defaults(f=cmd_show)
     p = sp.add_parser("brief"); p.add_argument("id"); p.add_argument("--json", action="store_true"); p.set_defaults(f=cmd_brief)
-    p = sp.add_parser("mark"); p.add_argument("id"); p.add_argument("what"); p.add_argument("note", nargs="*"); p.set_defaults(f=cmd_mark)
+    p = sp.add_parser("mark"); p.add_argument("id"); p.add_argument("what"); p.add_argument("note", nargs="*")
+    p.add_argument("--no-reach", action="store_true", help="don't look for a recruiter email"); p.set_defaults(f=cmd_mark)
+    p = sp.add_parser("reach"); p.add_argument("id"); p.add_argument("what", nargs="?"); p.set_defaults(f=cmd_reach)
     p = sp.add_parser("note"); p.add_argument("id"); p.add_argument("text", nargs="+"); p.set_defaults(f=cmd_note)
     p = sp.add_parser("add"); p.add_argument("url"); p.add_argument("company"); p.add_argument("role")
     p.add_argument("-s", "--sheet"); p.add_argument("--location"); p.add_argument("--stipend"); p.add_argument("--apply-by")
