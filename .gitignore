@@ -10,6 +10,8 @@ Internships.xlsx
 resumes/
 reports/
 logs/
+outbox/
+recruiter.json
 
 # Python
 __pycache__/

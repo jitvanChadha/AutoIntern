@@ -299,3 +299,61 @@ def draft(row, brief, answers):
     body = (f"Dear {company} team,\n\n{para}\n\nI have attached my resume, and I would be glad to talk whenever it "
             f"suits you.\n\nRegards,\n{sign}\n")
     return {"subject": f"{role} application, {name}", "body": body}
+
+
+# ---------------------------------------------------------------- saving (never sending)
+import imaplib  # noqa: E402
+from email.message import EmailMessage  # noqa: E402
+from email.utils import make_msgid  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+OUTBOX = HERE / "outbox"
+DRAFTS = "[Gmail]/Drafts"
+SENT = "[Gmail]/Sent Mail"
+
+
+def build_message(d, to, sender, attachment):
+    """(message, warning). The resume is attached when the file exists; otherwise warning = 'resume not attached'."""
+    msg = EmailMessage()
+    msg["Subject"], msg["To"] = d["subject"], to
+    if sender:
+        msg["From"] = sender
+    msg["Message-ID"] = make_msgid(domain="autointern.local")
+    msg["X-Unsent"] = "1"          # mail apps open an .eml with this header as a draft to send
+    msg.set_content(d["body"])
+    p = Path(attachment) if attachment else None
+    if not p or not p.is_file():
+        return msg, "resume not attached"
+    msg.add_attachment(p.read_bytes(), maintype="application", subtype="pdf", filename=p.name)
+    return msg, None
+
+
+def _eml(msg, rid, why):
+    OUTBOX.mkdir(parents=True, exist_ok=True)
+    path = Path(OUTBOX) / f"{rid}.eml"
+    path.write_bytes(bytes(msg))
+    return {"where": "eml", "path": str(path), "why": why}
+
+
+def save_draft(msg, rid, settings, imap=imaplib.IMAP4_SSL):
+    """Put the message in Gmail Drafts; if Gmail isn't set up or refuses, write outbox/<id>.eml instead."""
+    addr = (settings or {}).get("GMAIL_ADDRESS")
+    pw = (settings or {}).get("GMAIL_APP_PASSWORD")
+    if not addr or not pw:
+        return _eml(msg, rid, "Gmail not set up")
+    try:
+        box = imap("imap.gmail.com", 993)
+        try:
+            box.login(addr, pw)
+            box.append(DRAFTS, "\\Draft", None, bytes(msg))
+        finally:
+            try:
+                box.logout()
+            except Exception:
+                pass
+        return {"where": "gmail"}
+    except imaplib.IMAP4.error:
+        return _eml(msg, rid, "Gmail refused the login")
+    except OSError:
+        return _eml(msg, rid, "Couldn't reach Gmail")

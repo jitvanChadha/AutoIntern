@@ -111,3 +111,55 @@ def test_draft_needs_name():
     import pytest
     with pytest.raises(ValueError):
         rc.draft(ROW, BRIEF, {"answers": [], "wins": WINS})
+
+
+# ---------------------------------------------------------------- Task 4: save the draft
+import imaplib  # noqa: E402
+from email import message_from_bytes  # noqa: E402
+
+D = {"subject": "S", "body": "Hello"}
+
+
+def test_build_message_attaches_pdf(tmp_path):
+    pdf = tmp_path / "cv.pdf"
+    pdf.write_bytes(b"%PDF-1.4 x")
+    msg, warn = rc.build_message(D, "hr@acme.in", "me@gmail.com", str(pdf))
+    assert warn is None and msg["To"] == "hr@acme.in" and msg["Message-ID"]
+    assert [p.get_filename() for p in msg.iter_attachments()] == ["cv.pdf"]
+
+
+def test_missing_resume_still_drafts(tmp_path):
+    msg, warn = rc.build_message(D, "hr@acme.in", None, str(tmp_path / "gone.pdf"))
+    assert warn == "resume not attached" and list(msg.iter_attachments()) == []
+
+
+class FakeImap:
+    calls = []
+    def __init__(self, host, port): pass
+    def login(self, a, p): FakeImap.calls.append(("login", a))
+    def append(self, box, flags, when, data):
+        FakeImap.calls.append(("append", box, flags))
+        return ("OK", [b""])
+    def logout(self): pass
+
+
+def test_save_to_gmail_drafts():
+    msg, _ = rc.build_message(D, "hr@acme.in", "me@gmail.com", None)
+    got = rc.save_draft(msg, "x1", {"GMAIL_ADDRESS": "me@gmail.com", "GMAIL_APP_PASSWORD": "p"}, imap=FakeImap)
+    assert got == {"where": "gmail"} and ("append", "[Gmail]/Drafts", "\\Draft") in FakeImap.calls
+
+
+def test_bad_password_falls_back_to_eml(tmp_path, monkeypatch):
+    class Refuse(FakeImap):
+        def login(self, a, p): raise imaplib.IMAP4.error("AUTHENTICATIONFAILED")
+    monkeypatch.setattr(rc, "OUTBOX", tmp_path)
+    msg, _ = rc.build_message(D, "hr@acme.in", "me@gmail.com", None)
+    got = rc.save_draft(msg, "x1", {"GMAIL_ADDRESS": "me@gmail.com", "GMAIL_APP_PASSWORD": "bad"}, imap=Refuse)
+    assert got["where"] == "eml" and got["why"] == "Gmail refused the login"
+    assert message_from_bytes((tmp_path / "x1.eml").read_bytes())["To"] == "hr@acme.in"
+
+
+def test_no_settings_writes_eml(tmp_path, monkeypatch):
+    monkeypatch.setattr(rc, "OUTBOX", tmp_path)
+    msg, _ = rc.build_message(D, "hr@acme.in", None, None)
+    assert rc.save_draft(msg, "x2", None)["why"] == "Gmail not set up"
