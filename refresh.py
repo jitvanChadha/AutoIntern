@@ -38,8 +38,7 @@ def board_jobs(b, every=False):
     if key not in _BOARDS:
         _BOARDS[key] = ats.ADAPTERS[b["ats"]](b["board"])
     jobs = _BOARDS[key]
-    return jobs if every else [j for j in jobs if re.search(r"intern", j["title"] + " " + j.get("commitment", ""), re.I)
-                               and re.search(r"india|bengaluru|bangalore|remote", j["location"], re.I)]
+    return jobs if every else ats.internships(b["ats"], b["board"], jobs)
 
 
 def log(*a):

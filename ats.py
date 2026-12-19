@@ -118,7 +118,7 @@ def internships(ats, board, rows=None):
     """Intern roles in India / Bangalore / remote from one board (pass rows to skip fetching again)."""
     rows = ADAPTERS[ats](board) if rows is None else rows
     return [r for r in rows
-            if re.search(r"intern", r["title"] + " " + r.get("commitment", ""), re.I)
+            if re.search(r"\bintern(?:s|ship|ships)?\b", r["title"] + " " + r.get("commitment", ""), re.I)
             and re.search(r"india|bengaluru|bangalore|remote", r["location"], re.I)]
 
 
