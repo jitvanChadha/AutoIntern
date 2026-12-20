@@ -29,9 +29,12 @@
 <section class="hero" aria-labelledby="hero-title">
   <div class="frame">
     <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
-    <h1 id="hero-title">Internships,<br><em>one at a time</em></h1>
-    <p id="headline" class="headline">Listings from Internshala, Wellfound, Hacker News and your company boards,
-      sorted into one sheet per role and refreshed every three hours.</p>
+    <div class="hero-stage" id="hero-stage" aria-hidden="true"></div>
+    <div class="frame-copy" id="frame-copy">
+      <h1 id="hero-title">Internships,<br><em>one at a time</em></h1>
+      <p id="headline" class="headline">Listings from Internshala, Wellfound, Hacker News and your company boards,
+        sorted into one sheet per role and refreshed every three hours.</p>
+    </div>
     <span class="chip c-todo" id="chip-todo"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 4-4 1.5L5.5 11z"/></svg><b>–</b> to apply</span>
     <span class="chip c-soon" id="chip-soon"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 4-4 1.5L5.5 11z"/></svg><b>–</b> closing this week</span>
     <span class="chip c-done" id="chip-done"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 4-4 1.5L5.5 11z"/></svg><b>–</b> applied</span>
@@ -516,5 +519,6 @@
 <script src="/ui/mascot.js"></script>
 <script src="/ui/claude.js"></script>
 <script src="/ui/tools.js"></script>
+<script src="/ui/hero-anim.js"></script>
 </body>
 </html>

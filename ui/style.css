@@ -98,6 +98,42 @@ body:not([data-view="listings"]) .hero { display: none; }
 .c-done svg { left: -.95rem; top: -.9rem; fill: var(--butter); }
 #hero-apply { margin-top: 1.75rem; }
 
+/* ---------- hero animation (PC only; ui/hero-anim.js drives every frame from the time) ---------- */
+.frame-copy { position: relative; z-index: 1; will-change: transform, opacity; }
+.frame .chip { z-index: 3; }
+.hero-stage { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; display: none; }
+.hero-stage.on { display: block; }
+.hero-stage > * { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform, opacity; }
+.ha-dots { display: flex; gap: 6px; }
+.ha-dots i { width: 8px; height: 8px; border-radius: 50%; }
+.ha-search { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 14px; border-radius: 999px;
+  background: rgba(28, 25, 23, .62); border: 1px solid rgba(242, 237, 230, .10);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--ink); font-size: 12.5px; white-space: nowrap; }
+.ha-search svg { width: 13px; height: 13px; flex: none; stroke: var(--ink-soft); fill: none; stroke-width: 2; }
+.ha-caret { display: inline-block; width: 1.5px; height: 14px; background: var(--accent); margin-left: 1px; vertical-align: -2px; }
+.ha-card { width: 150px; padding: 8px 10px 8px 14px; border-radius: 10px; text-align: left;
+  background: rgba(28, 25, 23, .72); border: 1px solid rgba(242, 237, 230, .08);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 10px 24px -16px rgba(0, 0, 0, .8); }
+.ha-card::before { content: ""; position: absolute; left: 6px; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--c); }
+.ha-card b { display: block; font: 600 12px/1.25 var(--sans); color: var(--ink); }
+.ha-card span { display: block; font-size: 10.5px; color: var(--ink-soft); margin-top: 2px; }
+.ha-card.hot { border-color: var(--accent); }
+.ha-detail { width: 320px; height: 150px; padding: 16px 18px 16px 22px; border-radius: 14px; text-align: left; transform-origin: 0 0;
+  background: rgba(28, 25, 23, .86); border: 1px solid rgba(240, 112, 47, .55);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 24px 40px -24px rgba(0, 0, 0, .9); }
+.ha-detail::before { content: ""; position: absolute; left: 9px; top: 16px; bottom: 16px; width: 3px; border-radius: 2px; background: var(--accent); }
+.ha-detail b { display: block; font: 600 17px/1.2 var(--sans); letter-spacing: -.01em; color: var(--ink); }
+.ha-detail .meta { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 4px; }
+.ha-detail .tags { display: flex; gap: 6px; margin-top: 12px; }
+.ha-detail .tags i { font-style: normal; font-size: 11px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink-soft); }
+.ha-apply { position: absolute; right: 16px; bottom: 16px; width: 104px; height: 32px; border-radius: 999px; display: grid; place-items: center;
+  font: 600 12.5px/1 var(--sans); background: var(--accent); color: #fff; }
+.ha-apply.done { background: var(--stamp); color: #0B0A09; }
+.ha-ripple { width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; border: 2px solid var(--accent); }
+.ha-cursor { width: 0; height: 0; overflow: visible; }
+.ha-cursor svg { position: absolute; left: 0; top: 0; width: 25px; height: 35px; overflow: visible; }
+.ha-cursor path { stroke: #0B0A09; stroke-width: 1.4; stroke-linejoin: round; }
+
 /* ---------- main + section heads ---------- */
 main { padding: 2.5rem var(--pad) 5rem; }
 body:not([data-view="listings"]) main { padding-top: 1.5rem; }
