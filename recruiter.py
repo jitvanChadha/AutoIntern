@@ -1,5 +1,5 @@
 """Recruiter email: find a public company address (free sources only), draft a short note from the user's real wins,
-and save it to Gmail Drafts or an .eml file. AutoIntern never sends anything.
+and save it to Gmail Drafts or an .eml file. send() mails a draft only after Jitvan has seen it and said yes.
 
 Used by desk.py (`mark <id> applied`, `reach`) and the dashboard. See docs/superpowers/specs/2026-12-20-recruiter-email-design.md.
 """
@@ -430,7 +430,7 @@ STALE_SEARCH = _dt.timedelta(minutes=15)
 
 def _claimed(v):
     """Drafted, sent, or a search still running (a search older than 15 minutes is treated as dead)."""
-    if v.get("status") in ("drafted", "sent"):
+    if v.get("status") in ("drafted", "sent", "referral asked"):
         return True
     if v.get("status") != "searching":
         return False
@@ -540,7 +540,7 @@ def _search_and_draft(row, e, done, find_fn, brief_fn, save_fn, settings, answer
     settings = settings if settings is not None else _settings()
     msg, warn = build_message(d, found["email"], (settings or {}).get("GMAIL_ADDRESS"), _resume(row))
     res = save_fn(msg, rid, settings)
-    e.update(status="drafted", where=res.get("where"), path=res.get("path"), message_id=msg["Message-ID"],
+    e.update(status="drafted", where=res.get("where"), path=res.get("path"), message_id=msg["Message-ID"], subject=d["subject"],
              warn="; ".join(x for x in (warn, res.get("why")) if x) or None)
     return done()
 
@@ -582,6 +582,8 @@ def mark_sent(rid, store_path=None):
 
 def describe(e):
     """One line for desk.py and the skill: where the address came from and what happened."""
+    if e.get("status") == "referral asked":
+        return f"Referral: asked {e.get('referrer')} on LinkedIn ({e.get('referrer_url')})"
     if not e.get("email"):
         return f"Recruiter: none ({e.get('why') or 'nothing found'})"
     src = domain_of(e.get("source") or "") or "posting"
@@ -592,3 +594,168 @@ def describe(e):
     if e.get("status") == "drafted":
         return head + (" -> draft in Gmail" if e.get("where") == "gmail" else f" -> saved {e.get('path')}") + warn
     return head + f" -> not drafted ({e.get('why')})"
+
+
+# ---------------------------------------------------------------- sending (only after Jitvan's OK)
+import email as _email  # noqa: E402
+import smtplib  # noqa: E402
+from email.policy import default as _policy  # noqa: E402
+
+
+def _find_draft(box, e):
+    """uid of this entry's draft in Gmail Drafts: by Message-ID, else the newest draft to the same address and subject
+    (Gmail can give an edited draft a new Message-ID)."""
+    box.select(DRAFTS)
+    uids = []
+    if e.get("message_id"):
+        typ, data = box.uid("SEARCH", None, "HEADER", "Message-ID", e["message_id"])
+        uids = (data[0] or b"").split() if typ == "OK" and data else []
+    if not uids and e.get("email") and e.get("subject"):
+        typ, data = box.uid("SEARCH", None, "TO", e["email"], "SUBJECT", e["subject"])
+        uids = (data[0] or b"").split() if typ == "OK" and data else []
+    return uids[-1].decode() if uids and isinstance(uids[-1], bytes) else (uids[-1] if uids else None)
+
+
+def _gmail(settings, imap):
+    box = imap("imap.gmail.com", 993, timeout=30)
+    box.login(settings["GMAIL_ADDRESS"], settings["GMAIL_APP_PASSWORD"].replace(" ", ""))
+    return box
+
+
+def _current(e, settings, imap):
+    """(raw message, open IMAP box or None, uid or None) for the entry's draft as it is now."""
+    if e.get("where") == "eml":
+        return Path(e["path"]).read_bytes(), None, None
+    box = _gmail(settings, imap)
+    uid = _find_draft(box, e)
+    if not uid:
+        box.logout()
+        raise LookupError("The draft isn't in Gmail Drafts any more (sent or deleted by hand?).")
+    typ, data = box.uid("FETCH", uid, "(BODY.PEEK[])")
+    raw = next((part[1] for part in (data or []) if isinstance(part, tuple)), None)
+    if not raw:
+        box.logout()
+        raise LookupError("Couldn't read the draft from Gmail Drafts.")
+    return raw, box, uid
+
+
+def _entry(rid, store_path):
+    e = load_store(store_path).get(rid)
+    if not e:
+        raise LookupError(f"No recruiter email recorded for '{rid}'.")
+    if e.get("status") == "sent":
+        raise ValueError(f"'{rid}' was already sent.")
+    if e.get("status") != "drafted":
+        raise ValueError(f"'{rid}' has no draft to send ({e.get('status')}).")
+    return e
+
+
+def preview(rid, *, settings=None, store_path=None, imap=imaplib.IMAP4_SSL):
+    """The draft exactly as it would go out: to, subject, body and attachment names. For showing Jitvan first."""
+    settings = settings if settings is not None else _settings()
+    e = _entry(rid, store_path)
+    raw, box, _ = _current(e, settings or {}, imap)
+    if box:
+        box.logout()
+    msg = _email.message_from_bytes(raw, policy=_policy)
+    body = msg.get_body(preferencelist=("plain",))
+    return {"to": msg["To"], "subject": msg["Subject"], "body": body.get_content() if body else "",
+            "attachments": [a.get_filename() for a in msg.iter_attachments()]}
+
+
+def send(rid, *, settings=None, store_path=None, imap=imaplib.IMAP4_SSL, smtp=smtplib.SMTP_SSL):
+    """Send this listing's draft from the main Gmail account, then remove it from Drafts. Call only after Jitvan has
+    seen the preview and said yes. Gmail keeps the sent copy in Sent Mail."""
+    settings = settings if settings is not None else _settings()
+    if not settings or not settings.get("GMAIL_ADDRESS"):
+        raise RuntimeError("Gmail isn't set up (secrets.env).")
+    with _LOCK:
+        e = _entry(rid, store_path)
+        raw, box, uid = _current(e, settings, imap)
+        try:
+            msg = _email.message_from_bytes(raw, policy=_policy)
+            del msg["X-Unsent"]
+            del msg["From"]
+            msg["From"] = settings["GMAIL_ADDRESS"]
+            try:
+                s = smtp("smtp.gmail.com", 465, timeout=30)
+                try:
+                    s.login(settings["GMAIL_ADDRESS"], settings["GMAIL_APP_PASSWORD"].replace(" ", ""))
+                    s.send_message(msg)
+                finally:
+                    try:
+                        s.quit()
+                    except Exception:
+                        pass
+            except smtplib.SMTPAuthenticationError:
+                raise RuntimeError("Gmail refused the login") from None
+            except (smtplib.SMTPException, OSError) as ex:
+                raise RuntimeError(f"Couldn't send ({type(ex).__name__}); the draft is still in Drafts") from None
+            if box and uid:
+                try:
+                    box.uid("STORE", uid, "+FLAGS", "(\\Deleted)")
+                    box.expunge()
+                except Exception:
+                    pass
+        finally:
+            if box:
+                try:
+                    box.logout()
+                except Exception:
+                    pass
+        store = load_store(store_path)
+        store[rid].update(status="sent", sent_at=_dt.datetime.now().isoformat(timespec="seconds"),
+                          message_id=msg["Message-ID"])
+        save_store(store, store_path)
+        return store[rid]
+
+
+# ---------------------------------------------------------------- referral through an employee on LinkedIn
+def _intro(answers):
+    """'BSc Computer Science & Statistics student at CHRIST, Bengaluru' from the education answer."""
+    edu = (_answer(answers, "education") or "").split(". ")[0].strip(" .")
+    degree, _, school = edu.partition(", ")
+    school = re.sub(r"\s*\([^)]*\)", "", school).strip()
+    return (f"{degree} student at {school}" if school else f"{degree} student").strip() if degree else "student"
+
+
+def referral_note(row, answers, first_name):
+    """Connection-request note, at most 200 characters (LinkedIn's limit for free accounts)."""
+    name = (_answer(answers, "name") or "").split(" ")[0] or "a student"
+    role, company = _clean(row.get("role")) or "internship", display_company(_clean(row.get("company")))
+    intro = _intro(answers)
+    school = intro.split(" at ", 1)[1] if " at " in intro else ""
+    for who in (f"I'm {name}, a {intro}.", f"I'm {name}, a student at {school}." if school else "",
+                f"I'm {name}, a {intro.split(' at ')[0]}.", f"I'm {name}."):
+        if not who:
+            continue
+        n = (f"Hi {first_name}, {who} I've applied for the {role} role at {company}. "
+             f"Would you be open to referring me? Thank you.")
+        if len(n) <= 200:
+            return n
+    return n[:197].rstrip() + "..."
+
+
+def referral_message(row, brief, answers, first_name):
+    """Follow-up once they accept: a short note with two matching wins. The resume goes as an attachment."""
+    name = _answer(answers, "name") or ""
+    role, company = _clean(row.get("role")) or "internship", display_company(_clean(row.get("company")))
+    wins = [w for _, w in match_wins(brief or {}, (answers or {}).get("wins") or [], 2)]
+    lines = [_clause(w) for w in wins]
+    did = " ".join(f"I {c[0].lower()}{c[1:]}." for c in lines if c)
+    body = (f"Hi {first_name},\n\nThank you for connecting. I've applied for the {role} role at {company}. "
+            f"I am a {_intro(answers)}. {did}\n\nI've attached my resume. If you think I'd be a fit, a referral "
+            f"would mean a lot to me, and I'd be happy to answer anything about my work.\n\nThanks,\n{name}")
+    return {"subject": f"Referral for {role} at {company}", "body": re.sub(r" {2,}", " ", body)}
+
+
+def log_referral(row, referrer, url, store_path=None):
+    """Record that an employee was asked for a referral (counts as this company's one outreach)."""
+    with _LOCK:
+        store = load_store(store_path)
+        e = store.get(row["id"], {})
+        e.update(company=row.get("company"), role=row.get("role"), status="referral asked", referrer=referrer,
+                 referrer_url=url, at=_dt.datetime.now().isoformat(timespec="seconds"))
+        store[row["id"]] = e
+        save_store(store, store_path)
+        return e

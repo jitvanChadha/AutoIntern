@@ -26,7 +26,8 @@ The sheet is the `sheet` path in `config.json` (default `Internships.xlsx`). Nev
 | Overview | `python desk.py status` |
 | What to apply to | `python desk.py next [-s <sheet>] [-n 8] [--sort fit\|deadline\|posted] [--flagged]` |
 | One listing | `python desk.py show <id>` / `python desk.py brief <id>` |
-| Recruiter email | `python desk.py reach <id>` / `reach status` / `reach <id> sent` |
+| Recruiter email | `python desk.py reach <id>` / `reach <id> send [--yes]` / `reach status` / `reach <id> sent` |
+| Referral | `python desk.py reach <id> note <FirstName>` / `reach <id> referral "<Full Name>" <url>` |
 | Record the outcome | `python desk.py mark <id> applied "how, which resume"` / `skipped "why"` / `interview` / `offer` / `rejected` / `closed` / `todo` |
 | A posting found in the browser (LinkedIn etc.) | `python desk.py add <url> "<company>" "<role>" [--location ..] [--stipend ..]` |
 | Saved form answers | `python desk.py answers [key]` |
@@ -52,9 +53,21 @@ initials or first word of the role, like `pd` for Product Design); a wrong one p
    f. Untick job-alert and follow-company boxes. Submit only after the user has OK'd this batch, or this form if it has written answers.
    g. Confirm on the site that it went through, then `desk.py mark <id> applied "<how, resume>"`.
       That also looks for a recruiter email and prints a `Recruiter:` line; report it in the same one-line update.
-      If a draft was made, you may rewrite it in Gmail Drafts only from the `wins` list in `answers.json` and the brief.
-      Never send it: Jitvan reads and sends it.
-   h. Wait a few seconds before the next one. Never apply in parallel.
+   h. Reach out, once per company:
+      - **Recruiter draft made:** run `desk.py reach <id> send` (it only shows the email), paste To, subject, attachment and
+        text to the user, and after their OK for that email run `desk.py reach <id> send --yes`. It goes from the main
+        Gmail (GMAIL_ADDRESS in secrets.env) with the resume attached. You may improve the draft in Gmail Drafts first,
+        using only the `wins` in answers.json and the brief.
+      - **No recruiter address:** ask an employee for a referral on LinkedIn in the user's Chrome. Open the posting (or the
+        company's People page), pick one person on the relevant team, school alumni first ("People you can reach out
+        to"). Run `desk.py reach <id> note <FirstName>` for the connection note (max 200 characters) and the follow-up
+        message. Show both; after the user's OK, send the connection request with the note, then log it with
+        `desk.py reach <id> referral "<Full Name>" <profile url>`. When they accept, send the follow-up message with the
+        resume from `desk.py resume <sheet>` attached, again after an OK. If LinkedIn won't allow a note (free accounts get
+        a few a month), send the request without one and put the ask in the follow-up.
+      - Never guess an email address (firstname@company...), never message more than one person per company, and
+        never send anything the user hasn't seen and OK'd.
+   i. Wait a few seconds before the next one. Never apply in parallel.
 3. If a posting goes to a company careers page, run `python ats.py detect <url>`. If it's Greenhouse, Lever or Ashby,
    offer to add the company to `company_boards` in config.json.
 

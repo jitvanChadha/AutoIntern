@@ -242,10 +242,12 @@ async function renderRecruiter(r, sel, check = false) {
   if (running) html = `<span class="k">${K}</span> Looking at the posting and the company's website…`;
   else if (!e) html = `<span class="k">${K}</span> Not looked for yet. <button class="btn small" data-reach>Find recruiter email</button>`;
   else if (e.status === "drafted") html = `<span class="k">${K}</span> <b>${esc(e.email)}</b>${src}. ` +
-    (e.where === "gmail" ? "Draft saved in Gmail Drafts. Read it there and press Send." :
+    (e.where === "gmail" ? "Draft saved in Gmail Drafts. <button class=\"btn small\" data-send>Review and send</button>" :
       `Draft saved as an email file (${esc(e.warn || "Gmail not set up")}). <button class="btn small" data-open-draft>Open draft</button>`) +
     `${e.warn && e.where === "gmail" ? ` <span class="small">(${esc(e.warn)})</span>` : ""} <button class="btn small quiet" data-sent>I sent it</button>`;
   else if (e.status === "sent") html = `<span class="k">${K}</span> Sent to <b>${esc(e.email)}</b>.`;
+  else if (e.status === "referral asked") html = `<span class="k">${K}</span> No recruiter address; asked <b>${esc(e.referrer)}</b> for a referral` +
+    (safeUrl(e.referrer_url) ? ` (<a href="${esc(e.referrer_url)}" target="_blank" rel="noopener">LinkedIn</a>)` : "") + ".";
   else if (e.status === "found") html = `<span class="k">${K}</span> Found <b>${esc(e.email)}</b>${src}, not drafted (${esc(e.why)}).`;
   else html = `<span class="k">${K}</span> None (${esc(e.why)}).` +
     (e.why === "already emailed this company" ? "" : ` <button class="btn small quiet" data-reach>Try again</button>`);
@@ -255,6 +257,15 @@ async function renderRecruiter(r, sel, check = false) {
     try { await api("/api/reach", { id: r.id }); watchReach(r, sel); } catch (x) { toast(x.message, true); }
   };
   if ($("[data-open-draft]", el)) $("[data-open-draft]", el).onclick = () => openFile({ what: "draft", name: r.id });
+  if ($("[data-send]", el)) $("[data-send]", el).onclick = async () => {
+    try {
+      const v = await api(`/api/reach/preview?id=${encodeURIComponent(r.id)}`);
+      const msg = `Send this email from your Gmail?\n\nTo: ${v.to}\nSubject: ${v.subject}\nAttached: ${v.attachments.join(", ") || "nothing"}\n\n${v.body}`;
+      if (!confirm(msg)) return;
+      await api("/api/reach/send", { id: r.id, confirm: true });
+      toast("Sent"); renderRecruiter(r, sel);
+    } catch (x) { toast(x.message, true); }
+  };
   if ($("[data-sent]", el)) $("[data-sent]", el).onclick = async () => {
     try { await api("/api/reach/sent", { id: r.id }); renderRecruiter(r, sel); } catch (x) { toast(x.message, true); }
   };

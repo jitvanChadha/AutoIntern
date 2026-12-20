@@ -165,13 +165,18 @@ that company and, if it finds one, writes a short note for you to send.
   LinkedIn, and skips job-board, no-reply, support and sales mailboxes.
 - **What it writes:** about 120 words that link two things from the posting to two real things you did, taken only
   from the `wins` list in `answers.json` (put your strongest first). The resume for that role is attached.
-- **It never sends.** With `secrets.env` set up (the same Gmail app password the LinkedIn reader uses), the note is
-  saved in your Gmail **Drafts**; read it and press Send. Without it, the note is saved as `outbox/<id>.eml`, which
-  opens in your mail app.
+- **Nothing goes out without your yes.** With `secrets.env` set up, the note is saved in your Gmail **Drafts**. Send it
+  from Gmail, from the dashboard's **Review and send** button (it shows the exact email and asks first), or with
+  `python desk.py reach <id> send --yes` after reading `reach <id> send`. Without `secrets.env`, the note is saved as
+  `outbox/<id>.eml`, which opens in your mail app.
+- **No recruiter address?** Ask one employee for a referral on LinkedIn instead: `python desk.py reach <id> note <FirstName>`
+  writes the connection note (200 characters, LinkedIn's limit) and the follow-up message to send with your resume once
+  they accept; `reach <id> referral "<Full Name>" <profile url>` records who you asked. AutoIntern never guesses
+  email addresses.
 - **Rules:** one email per company, nothing for listings with a fee or caution flag, and low-confidence addresses
   (support@, sales@) are recorded but not drafted.
-- **Commands:** `python desk.py reach <id>` (now), `python desk.py reach status` (all of them; also notices which
-  drafts you've sent), `python desk.py reach <id> sent`, and `mark ... --no-reach` to skip it once.
+- **Commands:** `python desk.py reach <id>` (now), `reach <id> send [--yes]`, `python desk.py reach status` (all of them;
+  also notices which drafts you've sent), `python desk.py reach <id> sent`, and `mark ... --no-reach` to skip it once.
 - **Turn it off:** untick it on the Setup page, or set `"recruiter_email": {"auto_on_apply": false}` in `config.json`.
 
 Safe to edit while a refresh runs: a refresh takes a few minutes, and when it saves it keeps anything you marked or
