@@ -26,7 +26,7 @@ The sheet is the `sheet` path in `config.json` (default `Internships.xlsx`). Nev
 | Overview | `python desk.py status` |
 | What to apply to | `python desk.py next [-s <sheet>] [-n 8] [--sort fit\|deadline\|posted] [--flagged]` |
 | One listing | `python desk.py show <id>` / `python desk.py brief <id>` |
-| Recruiter email | `python desk.py reach <id>` / `reach <id> send [--yes]` / `reach status` / `reach <id> sent` |
+| Recruiter email | `python desk.py reach <id>` / `reach <id> send` (shows it) / `reach <id> approve` / `reach status` / `mailout` |
 | Referral | `python desk.py reach <id> note <FirstName>` / `reach <id> referral "<Full Name>" <url>` |
 | Record the outcome | `python desk.py mark <id> applied "how, which resume"` / `skipped "why"` / `interview` / `offer` / `rejected` / `closed` / `todo` |
 | A posting found in the browser (LinkedIn etc.) | `python desk.py add <url> "<company>" "<role>" [--location ..] [--stipend ..]` |
@@ -55,8 +55,9 @@ initials or first word of the role, like `pd` for Product Design); a wrong one p
       That also looks for a recruiter email and prints a `Recruiter:` line; report it in the same one-line update.
    h. Reach out, once per company:
       - **Recruiter draft made:** run `desk.py reach <id> send` (it only shows the email), paste To, subject, attachment and
-        text to the user, and after their OK for that email run `desk.py reach <id> send --yes`. It goes from the main
-        Gmail (GMAIL_ADDRESS in secrets.env) with the resume attached. You may improve the draft in Gmail Drafts first,
+        text to the user, and after their OK for that email run `desk.py reach <id> approve`. Approved emails go out
+        together at 9:00 AM IST (`desk.py mailout`, run daily by Task Scheduler), from the main Gmail (GMAIL_ADDRESS in
+        secrets.env) with the resume attached. Use `send --yes` (immediate) only if the user asks for that email now. You may improve the draft in Gmail Drafts first,
         using only the `wins` in answers.json and the brief.
       - **No recruiter address:** ask an employee for a referral on LinkedIn in the user's Chrome. Open the posting (or the
         company's People page), pick one person on the relevant team, school alumni first ("People you can reach out

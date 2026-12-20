@@ -368,6 +368,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not row.get("applied"):
                     raise ValueError("Mark it applied first.")
                 return self._send(200, {"started": start_reach(row)})
+            if p == "/api/reach/approve":
+                if body.get("confirm") is not True:
+                    raise ValueError("Confirm before approving.")
+                return self._send(200, recruiter.approve(text(body, "id", 400)))
             if p == "/api/reach/send":
                 if body.get("confirm") is not True:      # the dashboard's confirm dialog sets this
                     raise ValueError("Confirm before sending.")

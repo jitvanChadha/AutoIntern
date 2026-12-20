@@ -134,3 +134,38 @@ def test_log_referral_claims_the_company(tmp_path):
     assert e["status"] == "referral asked" and e["referrer"] == "Priya Rao"
     assert rc.already_emailed(rc.load_store(p), "Acme", "b2")
     assert "referral" in rc.describe(e).lower()
+
+
+def test_approve_queues_and_send_approved_sends_only_approved(tmp_path):
+    p = tmp_path / "r.json"
+    base = {"company": "Acme", "role": "Intern", "email": "hr@acme.in", "where": "gmail",
+            "message_id": "<m1@autointern.local>", "subject": "Application for Intern, Me"}
+    rc.save_store({"a1": {**base, "status": "drafted"},
+                   "b1": {**base, "company": "Beta", "email": "hr@beta.in", "status": "drafted",
+                          "message_id": "<m2@autointern.local>"}}, p)
+    e = rc.approve("a1", store_path=p)
+    assert e["status"] == "approved" and "9:00" in rc.describe(e)
+    assert rc.already_emailed(rc.load_store(p), "Acme", "zz")
+    Box.drafts = {"7": _raw(), "8": _raw(mid="<m2@autointern.local>", to="hr@beta.in")}
+    done = rc.send_approved(settings=SET, store_path=p, imap=Box, smtp=Smtp)
+    assert [r["id"] for r in done] == ["a1"] and done[0]["ok"]
+    st = rc.load_store(p)
+    assert st["a1"]["status"] == "sent" and st["b1"]["status"] == "drafted" and len(Smtp.sent) == 1
+
+
+def test_approve_needs_a_draft(tmp_path):
+    p = _store(tmp_path, status="sent")
+    with pytest.raises(ValueError):
+        rc.approve("a1", store_path=p)
+
+
+def test_send_approved_keeps_going_when_one_fails(tmp_path):
+    p = tmp_path / "r.json"
+    base = {"company": "Acme", "role": "Intern", "email": "hr@acme.in", "where": "gmail", "status": "approved",
+            "subject": "Application for Intern, Me"}
+    rc.save_store({"gone": {**base, "message_id": "<x@y>", "email": "nobody@x.in"},
+                   "a1": {**base, "message_id": "<m1@autointern.local>"}}, p)
+    Box.drafts = {"7": _raw()}
+    done = rc.send_approved(settings=SET, store_path=p, imap=Box, smtp=Smtp)
+    assert {r["id"]: r["ok"] for r in done} == {"gone": False, "a1": True}
+    assert rc.load_store(p)["gone"]["status"] == "approved"

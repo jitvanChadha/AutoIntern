@@ -69,6 +69,7 @@ read whole job pages or take screenshots to know what to do. Run `python desk.py
 | `linkedin_mail.py` | LinkedIn postings from LinkedIn's job alert emails (reads alerts only) |
 | `hn.py` | Internships from Hacker News (Who is hiring? thread, YC job posts) |
 | `remote_boards.py` | Remote internships from RemoteOK, Jobicy and Himalayas, open to India / Asia / anyone |
+| `scheduled_mail.pyw` | The 9:00 AM run that sends the recruiter emails you approved |
 | `dashboard_service.pyw` | Keeps the dashboard running in the background and restarts it if it stops |
 | `ats.py` | Reads company career boards (Greenhouse, Lever, Ashby, Workday) and detects which one a careers page uses |
 | `config.json` | Your settings: roles, search pages, minimum stipend, locations, resumes, flagged companies (template: `config.example.json`) |
@@ -165,9 +166,11 @@ that company and, if it finds one, writes a short note for you to send.
   LinkedIn, and skips job-board, no-reply, support and sales mailboxes.
 - **What it writes:** about 120 words that link two things from the posting to two real things you did, taken only
   from the `wins` list in `answers.json` (put your strongest first). The resume for that role is attached.
-- **Nothing goes out without your yes.** With `secrets.env` set up, the note is saved in your Gmail **Drafts**. Send it
-  from Gmail, from the dashboard's **Review and send** button (it shows the exact email and asks first), or with
-  `python desk.py reach <id> send --yes` after reading `reach <id> send`. Without `secrets.env`, the note is saved as
+- **Nothing goes out without your yes, and mail goes out at 9:00 AM.** With `secrets.env` set up, the note is saved in
+  your Gmail **Drafts**. Approve it with the dashboard's **Review and approve** button (it shows the exact email first)
+  or `python desk.py reach <id> approve` after reading `reach <id> send`. Every approved email is sent at 9:00 AM India
+  time by the "AutoIntern Mail" task (`install_task.ps1 -MailAt 09:00 -MailZone "India Standard Time"`; it runs
+  `desk.py mailout`, log in `logs\mail.log`). You can still send any draft yourself from Gmail. Without `secrets.env`, the note is saved as
   `outbox/<id>.eml`, which opens in your mail app.
 - **No recruiter address?** Ask one employee for a referral on LinkedIn instead: `python desk.py reach <id> note <FirstName>`
   writes the connection note (200 characters, LinkedIn's limit) and the follow-up message to send with your resume once

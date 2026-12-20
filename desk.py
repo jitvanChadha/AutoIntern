@@ -7,7 +7,8 @@
   python desk.py brief <id>                     the posting's essentials: open? fee? work, skills vs yours, requirements
   python desk.py mark <id> applied|skipped|interview|offer|rejected|closed|todo ["note"] [--no-reach]
                                                 applied also looks for a recruiter email and saves a draft
-  python desk.py reach <id> | reach <id> show | reach <id> send [--yes] | reach <id> sent | reach status
+  python desk.py reach <id> | reach <id> show | reach <id> send (shows it) | reach <id> approve | reach <id> sent | reach status
+  python desk.py mailout                          send every approved email (runs daily at 9:00 IST)
   python desk.py reach <id> note <FirstName> | reach <id> referral "<Full Name>" <profile url>
                                                 recruiter email now / mark it sent / list them all
   python desk.py note <id> "text"               replace the notes
@@ -184,10 +185,14 @@ def cmd_reach(a):
         print(f"To: {v['to']}\nSubject: {v['subject']}\nAttached: {', '.join(v['attachments']) or 'nothing'}\n\n{v['body']}")
         if a.what == "send":
             if not a.yes:
-                print("\nNot sent. Show this to Jitvan; after their OK run: desk.py reach", a.id, "send --yes")
+                print("\nNot sent. Show this to Jitvan; after their OK run: desk.py reach", a.id, "approve"
+                      "\n(approved emails go out at 9:00 IST; send --yes sends now, only if Jitvan asks for that)")
                 return
             e = recruiter.send(a.id)
             print(f"\nSent from {recruiter._settings()['GMAIL_ADDRESS']} at {e['sent_at']}.")
+    elif a.what == "approve":
+        e = recruiter.approve(a.id)
+        print(f"{a.id} {e.get('company')} | {recruiter.describe(e)}")
     elif a.what == "note":
         row, first = sheet_ops.find(a.id), (a.extra[0] if a.extra else "there")
         from brief import brief as _brief
@@ -202,6 +207,15 @@ def cmd_reach(a):
         print(f"{a.id} {e.get('company')} | {recruiter.describe(e)}")
     else:
         run_reach(sheet_ops.find(a.id))
+
+
+def cmd_mailout(a):
+    """The 9:00 IST run: send every approved recruiter email."""
+    done = recruiter.send_approved()
+    for r in done:
+        print(f"{r['id']} {r['company']} -> {r['to']}: " + ("sent" if r["ok"] else f"NOT sent ({r['why']})"))
+    if not done:
+        print("Nothing approved to send.")
 
 
 def cmd_note(a):
@@ -287,6 +301,7 @@ def main():
     p.add_argument("--no-reach", action="store_true", help="don't look for a recruiter email"); p.set_defaults(f=cmd_mark)
     p = sp.add_parser("reach"); p.add_argument("id"); p.add_argument("what", nargs="?")
     p.add_argument("extra", nargs="*"); p.add_argument("--yes", action="store_true"); p.set_defaults(f=cmd_reach)
+    p = sp.add_parser("mailout"); p.set_defaults(f=cmd_mailout)
     p = sp.add_parser("note"); p.add_argument("id"); p.add_argument("text", nargs="+"); p.set_defaults(f=cmd_note)
     p = sp.add_parser("add"); p.add_argument("url"); p.add_argument("company"); p.add_argument("role")
     p.add_argument("-s", "--sheet"); p.add_argument("--location"); p.add_argument("--stipend"); p.add_argument("--apply-by")

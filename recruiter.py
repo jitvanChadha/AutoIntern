@@ -430,7 +430,7 @@ STALE_SEARCH = _dt.timedelta(minutes=15)
 
 def _claimed(v):
     """Drafted, sent, or a search still running (a search older than 15 minutes is treated as dead)."""
-    if v.get("status") in ("drafted", "sent", "referral asked"):
+    if v.get("status") in ("drafted", "approved", "sent", "referral asked"):
         return True
     if v.get("status") != "searching":
         return False
@@ -591,6 +591,8 @@ def describe(e):
     warn = f" [{e['warn']}]" if e.get("warn") else ""
     if e.get("status") == "sent":
         return head + " -> sent"
+    if e.get("status") == "approved":
+        return head + " -> approved, goes out at 9:00 IST"
     if e.get("status") == "drafted":
         return head + (" -> draft in Gmail" if e.get("where") == "gmail" else f" -> saved {e.get('path')}") + warn
     return head + f" -> not drafted ({e.get('why')})"
@@ -645,7 +647,7 @@ def _entry(rid, store_path):
         raise LookupError(f"No recruiter email recorded for '{rid}'.")
     if e.get("status") == "sent":
         raise ValueError(f"'{rid}' was already sent.")
-    if e.get("status") != "drafted":
+    if e.get("status") not in ("drafted", "approved"):
         raise ValueError(f"'{rid}' has no draft to send ({e.get('status')}).")
     return e
 
@@ -759,3 +761,31 @@ def log_referral(row, referrer, url, store_path=None):
         store[row["id"]] = e
         save_store(store, store_path)
         return e
+
+
+# ---------------------------------------------------------------- approve now, send at 9:00 IST
+def approve(rid, store_path=None):
+    """Jitvan has read this draft and said yes: queue it for the next 9:00 IST send."""
+    with _LOCK:
+        store = load_store(store_path)
+        e = store.get(rid)
+        if not e or e.get("status") != "drafted":
+            raise ValueError(f"'{rid}' has no draft waiting ({(e or {}).get('status')}).")
+        e.update(status="approved", approved_at=_dt.datetime.now().isoformat(timespec="seconds"))
+        save_store(store, store_path)
+        return e
+
+
+def send_approved(*, settings=None, store_path=None, imap=imaplib.IMAP4_SSL, smtp=smtplib.SMTP_SSL):
+    """Send every approved draft (the 9:00 IST run). One failure doesn't stop the rest; it stays approved."""
+    out = []
+    for rid, e in load_store(store_path).items():
+        if e.get("status") != "approved":
+            continue
+        try:
+            send(rid, settings=settings, store_path=store_path, imap=imap, smtp=smtp)
+            out.append({"id": rid, "company": e.get("company"), "to": e.get("email"), "ok": True})
+        except Exception as ex:
+            out.append({"id": rid, "company": e.get("company"), "to": e.get("email"), "ok": False,
+                        "why": f"{type(ex).__name__}: {ex}"})
+    return out
