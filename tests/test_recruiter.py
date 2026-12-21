@@ -321,3 +321,9 @@ def test_application_form_hosts_are_not_the_company_site():
 def test_extract_percent_encoded_mailto_and_entities():
     html = '<a href="mailto:%20jobs@acme.in">x</a> hr&#64;acme.in'
     assert rc.extract_emails(html) == ["jobs@acme.in", "hr@acme.in"]
+
+
+def test_customer_service_addresses_are_low_confidence():
+    for e in ("services@cleartax.in", "care@acme.in", "customercare@acme.in", "customer.service@acme.in", "feedback@acme.in"):
+        assert rc.rank(e)[0] == "low", e
+    assert rc.rank("careers@acme.in")[0] == "high"

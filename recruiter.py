@@ -22,7 +22,9 @@ ATS_HOSTS = ("workable.com", "smartrecruiters.com", "zohorecruit.com", "zohorecr
              "apna.co", "shine.com", "monster.com", "timesjobs.com", "rippling.com", "recruiterbox.com")
 HIRING = ("hr", "careers", "career", "jobs", "job", "recruit", "talent", "hiring", "people")
 GENERAL = ("hello", "contact", "info", "team", "office", "admin", "mail", "enquiry", "enquiries", "inquiry", "connect")
-LOW = ("support", "sales", "billing", "help", "marketing", "press", "media", "privacy", "legal", "abuse", "webmaster")
+LOW = ("support", "sales", "billing", "help", "marketing", "press", "media", "privacy", "legal", "abuse", "webmaster",
+       "service", "services", "care", "customercare", "customer", "feedback", "grievance", "complaints", "orders",
+       "order", "accounts", "finance")
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".css", ".js")
 
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
