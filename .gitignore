@@ -34,3 +34,9 @@ Thumbs.db
 # Plan-execution scratch
 .superpowers/
 .pytest_cache/
+
+# local launch-film work (holds dashboard captures with personal answers)
+launch25/
+launch-v2/
+launch-v3/
+functionsofAutoIntern.txt

@@ -125,7 +125,7 @@ Logs: `logs/refresh.log`, `logs/mail.log`, `logs/dashboard.log`. One installer (
 
 - Promo and launch videos built in code (`promo/`, `launch/`), rendered to MP4 with `render.py`.
 - Open source on GitHub (jitvanChadha/AutoIntern), with a first-run Setup page so anyone can use it for their own roles.
-- 80 automated tests.
+- 81 automated tests.
 
 ## Test log, 22 Dec 2026
 

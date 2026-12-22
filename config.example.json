@@ -127,6 +127,226 @@
         "Software Developer": "sde|engineer|developer",
         "Cybersecurity": "secur|threat|offensive|consultant"
       }
+    },
+    {
+      "company": "Rubrik",
+      "ats": "greenhouse",
+      "board": "rubrik",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "Netskope",
+      "ats": "greenhouse",
+      "board": "netskope",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "Databricks",
+      "ats": "greenhouse",
+      "board": "databricks",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "MongoDB",
+      "ats": "greenhouse",
+      "board": "mongodb",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "Okta",
+      "ats": "greenhouse",
+      "board": "okta",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "Druva",
+      "ats": "greenhouse",
+      "board": "druva",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "HackerRank",
+      "ats": "greenhouse",
+      "board": "hackerrank",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "Groww",
+      "ats": "greenhouse",
+      "board": "groww",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "Zscaler",
+      "ats": "greenhouse",
+      "board": "zscaler",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "Pure Storage",
+      "ats": "greenhouse",
+      "board": "purestorage",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "New Relic",
+      "ats": "greenhouse",
+      "board": "newrelic",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "InMobi",
+      "ats": "greenhouse",
+      "board": "inmobi",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "Elastic",
+      "ats": "greenhouse",
+      "board": "elastic",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "Cloudflare",
+      "ats": "greenhouse",
+      "board": "cloudflare",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "CRED",
+      "ats": "lever",
+      "board": "cred",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "Meesho",
+      "ats": "lever",
+      "board": "meesho",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "Zeta",
+      "ats": "lever",
+      "board": "zeta",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "FamPay",
+      "ats": "lever",
+      "board": "fampay",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "Paytm",
+      "ats": "lever",
+      "board": "paytm",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "Mindtickle",
+      "ats": "lever",
+      "board": "mindtickle",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "Atlan",
+      "ats": "ashby",
+      "board": "atlan",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
+    },
+    {
+      "company": "Sarvam AI",
+      "ats": "ashby",
+      "board": "sarvam",
+      "roles": {
+        "Software Developer": "^(?!.*secur)(?=.*(software|engineer|developer|sde|frontend|front-end|backend|back-end|full.?stack|devops|mobile|android|ios|platform|cloud))",
+        "Data Analyst": "^(?!.*(secur|engineer))(?=.*(data|analyst|analytics|insight|business intelligence))",
+        "Cybersecurity": "secur|threat|\\bsoc\\b|grc|forensic|incident|vulnerab|pentest|penetration|red team"
+      }
     }
   ],
   "_company_boards_help": "Add a company with: python ats.py detect <careers page url>. ats is greenhouse, lever, ashby or workday; roles maps a sheet to a title regex.",
