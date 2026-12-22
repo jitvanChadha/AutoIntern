@@ -40,3 +40,7 @@ launch25/
 launch-v2/
 launch-v3/
 functionsofAutoIntern.txt
+
+# generated slide pages and the non-developer slide set
+docs/diagrams/*.html
+docs/diagrams/autointern-slide-*.png

@@ -23,6 +23,26 @@ Numbers from the author's own sheet, refresh reports and outreach log after one 
 - **96 applications** submitted (each approved by hand), **13 skipped**, **9 recruiter emails** sent after review.
 - **81 automated tests**.
 
+## How it's built
+
+Five slides for developers: the architecture, the ingest pipeline, the data layer, the three front ends, and outreach
+with scheduling and tests. Every module, function, host and port on them is taken from this repository.
+
+<p>
+<img src="docs/diagrams/autointern-dev-slide-1.png" width="49%" alt="Architecture: sources feed refresh.py into sheet_ops.py, the only writer to Internships.xlsx; desk.py, server.py and the Claude skill sit on top; recruiter.py talks to Gmail">
+<img src="docs/diagrams/autointern-dev-slide-2.png" width="49%" alt="Ingest pipeline: five parser modules feed refresh.find_new(), then a chain of filters, then sheet_ops.add_listing()">
+</p>
+<p>
+<img src="docs/diagrams/autointern-dev-slide-3.png" width="49%" alt="Data layer: three writers go through sheet_lock() into Internships.xlsx, with row ids, canonical URLs and merge-on-refresh; private files stay git-ignored">
+<img src="docs/diagrams/autointern-dev-slide-4.png" width="49%" alt="Three front ends: desk.py, server.py and the Claude skill on one shared core">
+</p>
+<p>
+<img src="docs/diagrams/autointern-dev-slide-5.png" width="49%" alt="Outreach and scheduling: find, draft, save_draft over IMAP, approve, send_approved over SMTP, three Task Scheduler tasks, 81 tests">
+</p>
+
+The slides are built in code: `python docs/diagrams/build_dev.py` renders them with your installed Chrome (needs
+`pip install playwright`).
+
 ## Quick start
 
 Requirements: Windows 10 or 11 (the scheduler and launcher use Task Scheduler and a `.bat` file), Python 3.11 or newer
