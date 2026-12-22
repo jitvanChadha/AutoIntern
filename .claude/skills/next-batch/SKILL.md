@@ -52,20 +52,17 @@ initials or first word of the role, like `pd` for Product Design); a wrong one p
       (formal grammar; follow any writing-style notes the user has given you). Show the exact text and wait for an OK.
    f. Untick job-alert and follow-company boxes. Submit only after the user has OK'd this batch, or this form if it has written answers.
    g. Confirm on the site that it went through, then `desk.py mark <id> applied "<how, resume>"`.
-      That also looks for a recruiter email and prints a `Recruiter:` line; report it in the same one-line update.
-   h. Reach out, once per company:
-      - **Recruiter draft made:** run `desk.py reach <id> send` (it only shows the email), paste To, subject, attachment and
-        text to the user, and after their OK for that email run `desk.py reach <id> approve`. Approved emails go out
-        together at 9:00 AM IST (`desk.py mailout`, run daily by Task Scheduler), from the main Gmail (GMAIL_ADDRESS in
-        secrets.env) with the resume attached. Use `send --yes` (immediate) only if the user asks for that email now. You may improve the draft in Gmail Drafts first,
-        using only the `wins` in answers.json and the brief.
-      - **No recruiter address:** ask an employee for a referral on LinkedIn in the user's Chrome. Open the posting (or the
-        company's People page), pick one person on the relevant team, school alumni first ("People you can reach out
-        to"). Run `desk.py reach <id> note <FirstName>` for the connection note (max 200 characters) and the follow-up
-        message. Show both; after the user's OK, send the connection request with the note, then log it with
-        `desk.py reach <id> referral "<Full Name>" <profile url>`. When they accept, send the follow-up message with the
-        resume from `desk.py resume <sheet>` attached, again after an OK. If LinkedIn won't allow a note (free accounts get
-        a few a month), send the request without one and put the ask in the follow-up.
+   h. Reach out to a person, once per company (the user's rule: people, never company inboxes like careers@/hr@):
+      - In the user's Chrome, find one recruiter, talent-acquisition or HR person at the company on LinkedIn (the
+        posting's "Meet the hiring team" first, then the company's People page searched for recruiter / talent / HR;
+        school alumni first). If there's none, pick one person on the team the role is in.
+      - Run `desk.py reach <id> note <FirstName>` for the connection note (max 200 characters) and the follow-up message.
+        Show both; after the user's OK, send the connection request with the note, then log it with
+        `desk.py reach <id> referral "<Full Name>" <profile url>`. When they accept, send the follow-up with the resume
+        from `desk.py resume <sheet>` attached, again after an OK. If LinkedIn won't allow a note (free accounts get a
+        few a month), send the request without one and put the ask in the follow-up.
+      - Email a person only if their own work address is shown publicly (profile contact info or the posting). Draft it,
+        show it, and send only after the user's OK. Never email generic inboxes (careers@, hr@, info@, jobs@).
       - Never guess an email address (firstname@company...), never message more than one person per company, and
         never send anything the user hasn't seen and OK'd.
    i. Wait a few seconds before the next one. Never apply in parallel.

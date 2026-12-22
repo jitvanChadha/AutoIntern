@@ -327,3 +327,9 @@ def test_customer_service_addresses_are_low_confidence():
     for e in ("services@cleartax.in", "care@acme.in", "customercare@acme.in", "customer.service@acme.in", "feedback@acme.in"):
         assert rc.rank(e)[0] == "low", e
     assert rc.rank("careers@acme.in")[0] == "high"
+
+
+def test_placeholder_addresses_from_page_templates_are_never_used():
+    for e in ("you@company.com", "name@company.com", "your.name@example.com", "john.doe@yourcompany.com", "email@domain.com"):
+        assert not rc.usable(e, None, True), e
+    assert rc.usable("priya.sharma@acme.in", "acme.in", True)

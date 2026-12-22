@@ -31,6 +31,8 @@ _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
 _AT = re.compile(r"\s*[\[\(\{]\s*at\s*[\]\)\}]\s*", re.I)
 _DOT = re.compile(r"\s*[\[\(\{]\s*dot\s*[\]\)\}]\s*", re.I)
 _NOREPLY = re.compile(r"^(no-?reply|do-?not-?reply|mailer-daemon|bounce)", re.I)
+_PLACEHOLDER_DOM = re.compile(r"^(example|domain|company|yourcompany|yourdomain|email|mail|website|sample|test)\.[a-z.]+$", re.I)
+_PLACEHOLDER_LOCAL = re.compile(r"^(you|your\.?name|name|first\.?name|firstname\.lastname|john\.?doe|jane\.?doe|user|username|email)$", re.I)
 
 
 # ---------------------------------------------------------------- extract, filter, rank
@@ -73,6 +75,8 @@ def usable(email, site_domain, on_company_site):
     if _blocked_domain(dom):
         return False
     if _NOREPLY.match(local):
+        return False
+    if _PLACEHOLDER_DOM.match(dom) or _PLACEHOLDER_LOCAL.match(local):     # sample text from a page template
         return False
     if not site_domain or _same_site(dom, site_domain):
         return True
