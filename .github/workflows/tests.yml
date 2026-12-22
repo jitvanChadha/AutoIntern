@@ -1,0 +1,19 @@
+name: tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Build the test image
+        run: docker build -t autointern-tests .
+
+      - name: Run the tests in the container, with no internet
+        run: docker run --rm --network none autointern-tests

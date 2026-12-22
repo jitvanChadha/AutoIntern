@@ -1,0 +1,12 @@
+# Keep everything out of the image...
+*
+
+# ...except what the tests need. Private files (secrets.env, answers.json,
+# config.json, the sheet, resumes) stay out because they are not listed here.
+!requirements.txt
+!*.py
+!tests/
+!config.example.json
+!answers.example.json
+
+**/__pycache__/
