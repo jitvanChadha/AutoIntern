@@ -67,7 +67,8 @@ def _same_site(dom, site):
 
 
 def usable(email, site_domain, on_company_site):
-    """No job boards or platforms, no no-reply boxes; another domain only if the company's own site lists it."""
+    """No job boards or platforms, no no-reply boxes. Another domain is allowed only when on_company_site is true;
+    find() passes true for the posting itself too, since small companies often post a personal HR address there."""
     local, _, dom = email.partition("@")
     if _blocked_domain(dom):
         return False
@@ -615,7 +616,8 @@ def _find_draft(box, e):
         typ, data = box.uid("SEARCH", None, "HEADER", "Message-ID", e["message_id"])
         uids = (data[0] or b"").split() if typ == "OK" and data else []
     if not uids and e.get("email") and e.get("subject"):
-        typ, data = box.uid("SEARCH", None, "TO", e["email"], "SUBJECT", e["subject"])
+        q = lambda v: '"' + str(v).replace("\\", "").replace('"', '\\"') + '"'   # IMAP quoted strings
+        typ, data = box.uid("SEARCH", None, "TO", q(e["email"]), "SUBJECT", q(e["subject"]))
         uids = (data[0] or b"").split() if typ == "OK" and data else []
     return uids[-1].decode() if uids and isinstance(uids[-1], bytes) else (uids[-1] if uids else None)
 

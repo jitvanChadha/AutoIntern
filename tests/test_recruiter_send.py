@@ -24,6 +24,10 @@ class Box:
 
     def uid(self, cmd, *args):
         Box.log.append((cmd,) + args)
+        if cmd == "SEARCH" and any(" " in str(x) and not str(x).startswith('"') for x in args[1:] if x):
+            return ("BAD", [b"Could not parse command"])    # Gmail rejects unquoted search values with spaces
+        unq = lambda x: x[1:-1].replace('\\"', '"') if isinstance(x, str) and x.startswith('"') else x
+        args = tuple(unq(x) for x in args)
         if cmd == "SEARCH":
             if args[1] == "HEADER":
                 hits = [u for u, r in Box.drafts.items() if args[3] in r.decode()]
