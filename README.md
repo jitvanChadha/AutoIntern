@@ -14,13 +14,14 @@ I built it for my own internship search and used it to send 60 applications in D
 
 ## Results from my own use
 
-Numbers from the author's own sheet, refresh reports and outreach log after one week (16-22 Dec 2026):
+Numbers from the author's own sheet, scheduler log and outreach log for the first 12 days (to 27 Dec 2026):
 
 - **30 sources**: Internshala, LinkedIn, Wellfound, Hacker News, three remote job boards and 23 company career portals
   (Greenhouse, Lever, Ashby; listed in `config.example.json`).
-- **184 listings** tracked across three role sheets; **27 flagged** for fees or mass posting.
-- **36 unattended refresh runs** added **66 new listings** and removed **34 expired ones**.
-- **96 applications** submitted (each approved by hand), **13 skipped**, **9 recruiter emails** sent after review.
+- **238 listings** tracked across three role sheets, found by the scheduled search and by browsing; **26 flagged** for mass
+  posting.
+- **35 scheduled refresh runs** added **73 new listings** and removed **48 expired ones**.
+- **97 applications** submitted (each approved by hand), **25 listings skipped**, **10 outreach emails** sent after review.
 - **82 automated tests**.
 
 ## How it's built

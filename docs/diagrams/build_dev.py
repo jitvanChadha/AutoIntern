@@ -110,7 +110,7 @@ def d2():
             "<b>Politeness is central:</b> every HTML page goes through <b>common.fetch()</b>, which shells out to ai-job-search's fetch_page.py for robots.txt and size limits. LinkedIn is never crawled."]
     return page(2, "The <em>ingest</em> pipeline", "From five parsers to one sheet", body, "".join(d),
                 "Five parsers, one filter chain.", "Every listing passes each check before it reaches the sheet.", "Five source modules feed refresh.find_new(), then a chain of filters, then sheet_ops.add_listing(); still_open() re-checks daily.",
-                foot="Week one: <b>36 unattended runs</b>, <b>66 listings added</b>, <b>34 expired removed</b>", body_h=196, h1=90, dy=34)
+                foot="First 12 days: <b>35 scheduled runs</b>, <b>73 listings added</b>, <b>48 expired removed</b>", body_h=196, h1=90, dy=34)
 
 
 # =============== 3. data layer

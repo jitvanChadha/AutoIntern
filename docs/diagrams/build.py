@@ -208,7 +208,7 @@ def s1():
     body = ["<b>Think of it like a job desk that never sleeps.</b>",
             "<b>Before AutoIntern:</b> ten tabs, five job sites, a spreadsheet you forget to update, and roles that close before you see them.",
             "<b>After AutoIntern:</b> every source feeds one sheet, Claude applies with your OK, and recruiter emails go out at 9 AM.",
-            "<span class='o'>30 sources, 184 listings, 96 applications</span> in its first week. Here is how the parts connect."]
+            "<span class='o'>30 sources, 238 listings, 97 applications</span> in its first 12 days. Here is how the parts connect."]
     return slide(1, "What is <em>AutoIntern</em>?", "AutoIntern = internships on autopilot", body, "".join(d),
                  "One desk. Every connection.", "Each part does one job and hands its result to the next.",
                  "AutoIntern in the centre, wired to job sources, the Excel sheet, the dashboard, your files, Claude, Chrome, Gmail and Task Scheduler.",
@@ -252,7 +252,7 @@ def s2():
             "<b>Nothing is scraped rudely:</b> every site's robots.txt is respected, and LinkedIn is only read through your own browser or its alert emails."]
     return slide(2, "Where <em>listings</em> come from", "Find it once, never miss it", body, "".join(d),
                  "From 30 sources to one sheet.", "", "Job sources feed a fetch, filter and fit-score pipeline into the Excel sheet, re-checked daily.",
-                 foot="Week one: <b>66 listings added</b>, <b>34 expired removed</b>, <b>27 flagged</b> for fees or mass posting", body_h=196, h1=80, dy=22)
+                 foot="First 12 days: <b>73 listings added</b>, <b>48 expired removed</b>, <b>26 flagged</b> for mass posting", body_h=196, h1=80, dy=22)
 
 
 # =============== slide 3: how applying works
@@ -283,7 +283,7 @@ def s3():
             "<b>By hand</b>, the dashboard gives you one listing at a time with the right resume and your saved answers to copy. <b>With Claude</b>, it does the clicking in your Chrome, one application at a time, and never pays, types passwords or invents experience."]
     return slide(3, "How <em>applying</em> works", "Claude does the clicking, you make the calls", body, "".join(d),
                  "Two ways in. One rule.", "Both end with the listing marked applied in your sheet.", "From the sheet, applications go by hand through the dashboard or with Claude in Chrome after your OK, and end marked applied.",
-                 foot="<b>96 applications</b> in week one, <b>13 skipped</b> on purpose", body_h=170, dy=24)
+                 foot="<b>97 applications</b> in 12 days, <b>25 skipped</b> on purpose", body_h=170, dy=24)
 
 
 # =============== slide 4: how outreach works
@@ -308,7 +308,7 @@ def s4():
             "<b>No address?</b> It asks one employee for a referral instead. It never guesses emails, and never messages more than one person per company."]
     return slide(4, "How <em>outreach</em> works", "From applications to connections", body, "".join(d),
                  "One message per company.", "Found an address? An email. No address? A referral.", "After an application, a public recruiter address leads to an approved 9 AM email; no address leads to one LinkedIn referral request after your OK.",
-                 foot="Every message is shown to you first. <b>9 recruiter emails</b> sent in week one", body_h=170, dy=44)
+                 foot="Every message is shown to you first. <b>10 outreach emails</b> sent in 12 days", body_h=170, dy=44)
 
 
 # =============== slide 5: how it keeps running
